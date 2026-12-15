@@ -69,19 +69,18 @@ flowchart TD
 
 ## 04 · What makes CatchCheck different
 
-Smartphone-based fish measurement already exists. ICAR-CMFRI has published **MatsyaMetri**, an application for image-based fish length and width measurement and length-frequency data collection. CatchCheck does not claim that taking a fish photo or measuring fish with a phone is new.
+Smartphone-based fish measurement already exists. ICAR-CMFRI's **MatsyaMetri** uses camera / augmented-reality measurement for fish length and width. Its published description also covers multiple individuals of the same species in one sampling session, saved measurements and photographs, length-frequency distributions and CSV export. Therefore, image-based fish measurement, a flat-surface AR workflow and session-level collection are **not unique claims** for CatchCheck.
 
-CatchCheck's proposed focus is the workflow after measurement:
+CatchCheck's proposed differentiation is narrower and must be validated against the actual MatsyaMetri app:
 
-- **Rules-aware screening:** compare a selected species and its measurement with a versioned Kerala MLS ruleset.
-- **Batch-level review:** show a clear per-fish state and a count/range for the whole batch.
-- **Uncertainty-aware output:** make borderline cases visible and allow the app to abstain when confidence is insufficient.
-- **Tamper-evident records:** bind the measurement, image hash, rule version and software version into a signed record.
-- **Offline verification:** allow a recipient to verify the record's signature without a network connection.
+- **Kerala MLS-linked screening:** compare a selected species and measurement with a verified, versioned legal ruleset.
+- **Uncertainty-aware decisions:** show a borderline / remeasure state rather than imply certainty near a threshold.
+- **Tamper-evident screening records:** bind the measurement, image hash, rule version and software version into a signed record.
+- **Offline verification and user-controlled evidence sharing:** verify the signed record without network access, subject to a defined trusted-key model.
 
-The precise feature gap versus MatsyaMetri must be confirmed through hands-on product testing. The intended differentiation is the **MLS screening, uncertainty handling and evidence workflow**, not fish measurement alone.
+A batch summary remains useful for the proposed workflow, but it is not presented as unique to CatchCheck. The exact product gap, rule coverage and usability advantage must be established through hands-on comparison before making a novelty claim.
 
-**Reference:** [ICAR-CMFRI — MatsyaMetri announcement, 16 September 2026](https://icar.gov.in/en/icar-cmfri-kochi-develops-smartphone-app-measure-fish-length-and-width-without-physical-handling) · [MatsyaMetri on Google Play](https://play.google.com/store/apps/details?id=com.arrulermeasure)
+**References:** [ICAR-CMFRI — MatsyaMetri announcement, 16 September 2026](https://icar.gov.in/en/icar-cmfri-kochi-develops-smartphone-app-measure-fish-length-and-width-without-physical-handling) · [ICAR-CMFRI — application details](https://www.cmfri.org.in/news/icar-cmfri-develops-app-to-measure-fish-length-and-width-without-touching-them) · [MatsyaMetri on Google Play](https://play.google.com/store/apps/details?id=com.arrulermeasure)
 
 ## 05 · Phone-first design
 
