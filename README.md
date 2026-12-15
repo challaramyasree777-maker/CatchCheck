@@ -269,12 +269,24 @@ CatchCheck is intended as a **referee, not a policeman**: it supports pre-sale s
 | iQOO device benchmark | Pending device availability |
 | Demo application | Not yet implemented |
 
-## 14 · Sources
+## 14 · Documentation
+
+| Document | What it covers |
+|---|---|
+| [Architecture](docs/ARCHITECTURE.md) | Android components, capture geometry, vision, offline data flow and security |
+| [MLS rules workflow](docs/MLS_RULES.md) | Gazette verification, species schema, uncertainty logic and ruleset versioning |
+| [Validation plan](docs/VALIDATION_PLAN.md) | Physical measurement study, metrics, test gates and device benchmark template |
+| [Evidence model](docs/EVIDENCE_MODEL.md) | Signed payload design, offline trust model and privacy boundary |
+| [Demo script](docs/DEMO_SCRIPT.md) | Three-minute walkthrough, honest demo claims and fallback |
+| [Architecture decisions](docs/DECISIONS.md) | The rationale and trade-offs behind the proposed design |
+
+## 15 · Sources
 
 1. **CMFRI finding — juvenile threadfin bream:** [The New Indian Express, 15 June 2023](https://www.newindianexpress.com/states/kerala/2023/jun/15/juvenile-fishing-continues-to-be-major-challenge-in-keralas-marine-fisheries-sector-says-cmfri-2585335.html) · [CMFRI Library record](https://eprints.cmfri.org.in/17089/)
-2. **Kerala MLS notification record:** [CMFRI repository — Kerala Gazette, Fisheries and Ports (B) Department, 17 May 2022](https://eprints.cmfri.org.in/15933/) · [Government of Kerala Fisheries Department](https://fisheries.kerala.gov.in/)
-3. **State MLS summary:** [MPEDA — State Marine Fisheries Regulation measures](https://mpeda.gov.in/fishers/?page_id=1921)
-4. **Existing smartphone fish measurement:** [ICAR-CMFRI — MatsyaMetri announcement, 16 September 2026](https://icar.gov.in/en/icar-cmfri-kochi-develops-smartphone-app-measure-fish-length-and-width-without-physical-handling)
+2. **Kerala MLS order references:** [MPEDA state summary](https://mpeda.gov.in/fishers/?page_id=1921) lists G.O. (P) No. 40/2015/F&PD and G.O. (P) No. 11/2017/F&PD as the orders notifying MLS for 58 species. This is a useful index; the underlying official orders and current amendments must be checked before implementation.
+3. **2022 Kerala Gazette:** [CMFRI repository — Gazette notification, 17 May 2022](https://eprints.cmfri.org.in/15933/). Important: the text describes a separate prohibition covering 44 species for a stated period ending 31 May 2023. Do not treat this document alone as proof of the currently operative schedule.
+4. **Current policy context:** [PIB, 11 February 2026 — Catch limits for fishing](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2226347&lang=1&reg=1) notes that Kerala is among states that have notified MLS for fish, including pomfrets.
+5. **Existing smartphone fish measurement:** [ICAR-CMFRI — MatsyaMetri announcement, 16 September 2026](https://icar.gov.in/en/icar-cmfri-kochi-develops-smartphone-app-measure-fish-length-and-width-without-physical-handling)
 
 The exact operative MLS schedule, measurement convention and any subsequent changes must be confirmed from the authoritative Gazette before rules are encoded. The links above are research starting points, not a legal opinion.
 
