@@ -2,29 +2,37 @@
 
 > **Status:** Research and schema plan. No authoritative species threshold is populated in this repository. Do not use this document as a legal reference or operational rule table.
 
-## Authoritative starting point
+## What the source review currently establishes
 
-The CMFRI Digital Repository lists the **Kerala Government Gazette, Fisheries and Ports (B) Department Notification (Minimum Legal Size), Vol. XI No. 1594, dated 17 May 2022**.
+The sources point to more than one legal instrument. They must not be collapsed into a single assumed “58-species notification.”
 
-- [CMFRI repository entry and Gazette record](https://eprints.cmfri.org.in/15933/)
-- [Government of Kerala Fisheries Department](https://fisheries.kerala.gov.in/)
-- [Government of Kerala e-Gazette portal](https://compose.kerala.gov.in/)
+- MPEDA's [State Marine Fishing Regulation summary](https://mpeda.gov.in/fishers/?page_id=1921) lists **G.O. (P) No. 40/2015/F&PD dated 24 July 2015** and **G.O. (P) No. 11/2017/F&PD dated 17 May 2017** as the orders notifying MLS for **58 species caught off Kerala**.
+- The CMFRI Digital Repository holds a later [Kerala Government Gazette notification dated 17 May 2022](https://eprints.cmfri.org.in/15933/), Vol. XI No. 1594. Its text describes a prohibition covering **44 species** for a specified period from **17 May 2022 through 31 May 2023**. That finite period means this particular notification cannot, by itself, establish the currently operative schedule in December 2026.
+- A [PIB release dated 11 February 2026](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2226347&lang=1&reg=1) states that Kerala is among the states that have notified MLS for fish, including pomfrets. It does not provide the complete Kerala species schedule.
 
-The 2022 Gazette is a starting source. Before encoding any rule, check whether it has been amended, superseded, extended or interpreted by a later official notification. Obtain the original Gazette file and retain an archival copy with its publication details.
+These sources establish a credible research trail, but do **not** supply a complete, current, legally reviewed table for this application. Obtain the original 2015 and 2017 Government Orders, the 2022 Gazette, and every later amendment or replacement from an authoritative government source before implementing a production ruleset.
+
+## Authoritative sources to retrieve
+
+- [Kerala Fisheries Department — Acts and Rules](https://www.fisheries.kerala.gov.in/acts_rules)
+- [Kerala Government e-Gazette portal](https://compose.kerala.gov.in/)
+- [CMFRI repository — 2022 Gazette record](https://eprints.cmfri.org.in/15933/)
+- [MPEDA — State MRF Act summary](https://mpeda.gov.in/fishers/?page_id=1921) (secondary index to order numbers, not a substitute for the Gazette)
+- [PIB — Catch limits for fishing, 11 February 2026](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2226347&lang=1&reg=1)
 
 ## Transcription protocol
 
 For every candidate species:
 
-1. Locate the exact row in the official notification.
-2. Transcribe the name exactly as printed and map it to a stable internal species ID.
-3. Record the minimum size and unit without rounding.
-4. Record the length definition or measurement convention exactly as stated. Total length and fork length are not interchangeable.
-5. Record geographic scope, effective date, exclusions and special conditions.
-6. Search official sources for later amendments or superseding instruments.
-7. Have a second reviewer compare every field with the Gazette.
+1. Retrieve the original official order or Gazette and confirm that it is operative.
+2. Check for amendments, supersession, extensions, withdrawals or replacement notifications through the current date.
+3. Locate the exact species row and transcribe the name exactly as printed.
+4. Record the minimum size and unit without rounding.
+5. Record the length definition or measurement convention exactly as stated. Total length, fork length, standard length and other definitions are not interchangeable.
+6. Record geographic scope, effective date, exclusions and special conditions.
+7. Have a second reviewer compare every field with the source document.
 8. Keep the source page reference, reviewer, review date and source-file hash.
-9. Do not enable the rule in a release until the legal schedule and interpretation have been checked.
+9. Do not enable the rule in a release until the legal schedule and interpretation have been reviewed.
 
 If the notification does not specify a measurement convention clearly enough for image measurement, mark that species unsupported until an authoritative interpretation is obtained.
 
@@ -40,11 +48,10 @@ The following is a schema illustration, not a valid populated legal rule:
   "status": "TEST_ONLY",
   "jurisdiction": "Kerala, India",
   "source": {
-    "title": "Kerala Government Gazette — Minimum Legal Size notification",
-    "publicationDate": "2022-05-17",
-    "volume": "XI",
-    "number": "1594",
-    "sourceUrl": "https://eprints.cmfri.org.in/15933/",
+    "title": "Official Kerala Government Order — exact instrument pending",
+    "publicationDate": null,
+    "orderNumber": null,
+    "sourceUrl": null,
     "sourceFileSha256": null
   },
   "rules": [
@@ -65,7 +72,7 @@ The following is a schema illustration, not a valid populated legal rule:
 }
 ~~~
 
-Production packages must reject null thresholds, placeholder species and unverified measurement conventions.
+Production packages must reject null thresholds, placeholder species, unverified measurement conventions and expired or superseded instruments.
 
 ## Screening logic and uncertainty
 
@@ -80,16 +87,16 @@ For a simple interval model, the provisional comparison is:
 - Compliant when Llow >= T.
 - Borderline otherwise.
 
-This is a proposed engineering rule, not wording from the Gazette. The uncertainty interval must be calibrated from physical measurements before operational use.
+This is a proposed engineering rule, not wording from a Government Order. The uncertainty interval must be calibrated from physical measurements before operational use.
 
 ## Batch summaries
 
 The first version should report the number of fish observed, number flagged below size, number marked compliant and number requiring remeasurement. A percentage or range is meaningful only when the denominator and exclusions are explicit.
 
-Do **not** encode a batch-violation percentage, seizure rule or enforcement determination based on an assumed “more than 50%” threshold. That legal wording was not verified in the research notes. Show a descriptive screening summary until the exact operative rule is independently confirmed.
+Do **not** encode a batch-violation percentage, seizure rule or enforcement determination based on an assumed “more than 50%” threshold. That legal wording has not been verified from an operative source in this project. Show a descriptive screening summary until the exact current rule is independently confirmed.
 
 ## Change management
 
-Each released rules package should include a monotonic version, unique ID, source notification identifiers, effective dates, cryptographic hash, publisher signature, validity period, jurisdiction, human-readable change log and superseded status.
+Each released rules package should include a monotonic version, unique ID, source instrument identifiers, effective dates, cryptographic hash, publisher signature, validity period, jurisdiction, human-readable change log and superseded status.
 
 Every evidence record stores the exact ruleset ID, version and hash used. A new package must not silently rewrite old results.
