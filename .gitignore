@@ -1,0 +1,178 @@
+# ============================================================
+# CatchCheck .gitignore
+# ============================================================
+
+# --- Android build & generated output ---
+*.apk
+*.aab
+*.ap_
+*.aab_
+*.dex
+*.class
+*.jar
+*.war
+
+# Gradle
+.gradle/
+build/
+*/build/
+!gradle/wrapper/gradle-wrapper.jar
+# Machine-specific SDK paths. NOTE: gradle.properties IS committed —
+# it holds project-level settings (android.useAndroidX, JVM args).
+# Never put secrets there; use a dedicated ignored file (secrets.properties, .env).
+local.properties
+
+# Android Studio / IntelliJ IDEA
+.idea/
+*.iml
+*.iws
+*.ipr
+.navigation/
+
+# Android generated
+app/release/
+gen/
+out/
+bin/
+captures/
+.externalNativeBuild/
+.cxx/
+*.hprof
+
+# Native build (OpenCV, MediaPipe native libs in build dirs)
+*.so.build/
+obj/
+
+# ProGuard / R8
+proguard/
+
+# Keystore files
+*.jks
+*.keystore
+*.p12
+*.pfx
+!debug.keystore
+
+# Signing configuration
+signing.properties
+keystore.properties
+release-keystore.properties
+
+# --- Python (for MediaPipe model conversion / tooling) ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+ENV/
+env.bak/
+venv.bak/
+pythonenv*
+*.egg-info/
+.eggs/
+dist/
+downloads/
+eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+*.egg
+Pipfile.lock
+poetry.lock
+*.manifest
+*.spec
+pip-log.txt
+pip-delete-this-directory.txt
+
+# --- Generated test images & datasets ---
+test-output/
+test_images/output/
+*.captured_images/
+test-screenshots/
+*.test.png
+!docs/**/*.png
+!docs/**/*.svg
+
+# --- Signing keys, credentials & secrets ---
+*.pem
+*.key
+*.crt
+*.cer
+!test-only-*.pem
+!test-only-*.key
+google-services.json
+GoogleService-Info.plist
+.env
+.env.*
+*.env
+secrets.properties
+credentials.json
+service-account.json
+client-secret*.json
+supabase-key
+firebase-key
+
+# --- API keys and tokens ---
+api-keys.properties
+tokens.properties
+
+# --- OS generated files ---
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# --- IDE & editor ---
+*.swp
+*.swo
+*~
+.lock
+.session.sql
+.vscode/
+*.sublime-workspace
+*.sublime-project
+
+# --- Logs ---
+*.log
+logcat/
+*.trace
+*.perf
+
+# --- Temporary files ---
+*.tmp
+*.bak
+*.orig
+*.old
+tmp/
+temp/
+.cache/
+
+# --- Coverage & reports ---
+*.exec
+*.ec
+reports/
+coverage/
+jacoco/
+
+# --- Dependency lock files (generated) ---
+gradle/dependency-locks/
+
+# --- Local configuration overrides ---
+app/debug/*
+!app/debug/AndroidManifest.xml
+!app/debug/.gitkeep
+app/release/*
+!app/release/.gitkeep
