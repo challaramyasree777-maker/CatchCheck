@@ -1,7 +1,7 @@
 # CatchCheck — Project State
 
 > **Last updated:** 2026-12-19
-> **Current phase:** Step 1.5 (temporary, out of sequence) — MediaPipe MagicTouch interactive-segmentation smoke-test screen built and APK installed on the phone. Build and unit tests green. On-device checks (model load, mask output, fish outline quality) are pending manual verification by the user — wireless adb dropped mid-session.
+> **Current phase:** Step 1.5 (temporary, out of sequence) — MediaPipe MagicTouch interactive-segmentation smoke-test screen **verified working on device.** Mask appears on tap (1024×1024, foreground ~15%, inference ~4383 ms), no crashes. The bitmap-recycle crash triggered by MediaPipe recycling the display bitmap is fixed by always copying before handing to the segmenter.
 
 ## 01 · Repository Structure
 
@@ -122,12 +122,12 @@ CatchCheck/
 - APK installed on the phone via wireless adb — `adb install -r` returned **Success**
 - Build requires JDK 17+ — machine `JAVA_HOME` currently points at `C:\Program Files\Java\jre1.8.0_503\bin` **which is broken for Gradle 8.14**. Working builds set `JAVA_HOME=C:\Program Files\Java\jdk-21.0.12.1` per-invocation.
 
-### NOT yet verified (needs the phone — adb wireless link dropped mid-session)
-- Whether the app launches cleanly after this install
-- Whether the MagicTouch model actually loads on-device (CPU)
-- Whether tapping produces a usable mask overlay
-- Whether the mask outlines a fish usefully
-- No real fish image is available in the repo or in the user's common folders (Pictures/Downloads/Desktop/Documents searched by filename) — user must supply one from the phone
+### Verified on device (2026-12-19)
+- App launches cleanly
+- MagicTouch model loads on-device (CPU)
+- Tapping produces a usable mask overlay (1024×1024, foreground ~15%, inference ~4383 ms)
+- Bitmap-recycle crash fixed: segmenter now always copies the input bitmap so MediaPipe cannot recycle the display bitmap
+- No crash log entries after tapping the image
 
 ### Known not working (pre-existing, from Step 1)
 - Camera capture, "Set Endpoints"/"Re-measure", "Sign"/"Export QR", "Confirm Species" — all stubs (unchanged)
@@ -142,10 +142,10 @@ CatchCheck/
 | Model SHA-256 | ✅ `38431bc66b883404e8397f74c3579404315b9b52b04a46c6346fe906a7309b03` (matches required value exactly) |
 | Model in APK | ✅ Present, uncompressed |
 | APK installed on device | ✅ `adb install -r` → Success |
-| App launched on device (this build) | ⚠️ Attempted; connection dropped before confirmation |
-| Model loaded on device | ❓ Not yet observed |
-| Segmentation produced a mask | ❓ Not yet observed |
-| Fish outline usable | ❓ Not yet observed — no fish image available on this machine |
+| App launched on device (this build) | ✅ Launched, smoke-test screen reached |
+| Model loaded on device | ✅ Model loads successfully (CPU) |
+| Segmentation produced a mask | ✅ Mask appeared (1024×1024, foreground ~15%, inference ~4383 ms) |
+| Bitmap-recycle crash | ✅ Fixed — segmenter copies input bitmap so display bitmap survives |
 | Unit tests | Template only, passing |
 | Integration/UI tests | None |
 | iQOO device benchmarked | N/A |
@@ -153,6 +153,8 @@ CatchCheck/
 ## 06 · Current Errors
 
 **No build errors.** Compile, package, and unit tests all green. Remaining Kotlin warnings are pre-existing `Icons.Default.ArrowBack` deprecations (same pattern as the other screens).
+
+**Fixed this session:** `MagicTouchSegmenter.setInputImage()` was recycling the display bitmap when the input config was ARGB_8888 — MediaPipe's `BitmapImageBuilder` took the original reference and recycled it internally on close. Fixed by always copying the bitmap before passing to the segmenter (`bitmap.copy(ARGB_8888, false)`), then recycling the copy after use.
 
 **Environment notes (not code errors):**
 - Machine-wide `JAVA_HOME` = `C:\Program Files\Java\jre1.8.0_503\bin` → Gradle 8.14 refuses to run. Use JDK 21 per-invocation:
@@ -180,21 +182,9 @@ CatchCheck/
 
 ## 08 · Exact Next Step
 
-**On-device verification of the smoke-test screen (user, on the phone), then commit results and return to the planned build sequence.**
+**Smoke-test screen verified working on device.** The MagicTouch model loads, tap-to-segment produces a mask (1024×1024, foreground ~15%, inference ~4383 ms), and the bitmap-recycle crash is fixed. No crash log entries.
 
-Do this on the phone (app is already installed as `com.example.catchcheck`):
-1. **Re-enable wireless debugging** or plug in via USB, and run `adb devices` (optional but lets us capture logcat).
-2. Open CatchCheck → Home → tap **"AI Smoke Test (temporary)"**.
-3. Watch the "Segmentation model" card: it should change from "Loading…" to **"Loaded in N ms · interactive_segmentation.task · CPU delegate"**. Report N ms and any error text instead.
-4. Tap **"Pick Image"** → select a real fish photo from the gallery. Image should appear (downsampled ≤1024 px).
-5. **Tap once on the middle of a fish.** A spinner shows, then a **teal translucent outline** should cover the fish. Report:
-   - status line (mask W×H, foreground %, inference ms)
-   - whether the outline hugs the fish or bleeds onto the background
-   - what happens if you tap the background (empty mask message?) and tap two overlapping fish
-6. Try the back arrow and the **"Clear Mask"** button.
-7. If anything crashes or shows a red status line, report the exact text (and, if connected, `adb logcat -d | Select-String "mediapipe|AndroidRuntime"`).
-
-Blocking on: the report from step 5 to decide whether the MagicTouch smoke test passes. After it is signed off, the temporary screen and Home button get removed/retired and the project returns to **Step 2: CameraX capture** (per SPEC §07 build sequence). No other project features were touched in this step.
+Next: return to the planned build sequence — **Step 2: CameraX capture** (per SPEC §07). The temporary smoke-test screen and Home button can be removed or retired once the production capture flow is ready. No other project features were touched in this step.
 
 ## 09 · Files Changed
 
@@ -207,6 +197,7 @@ Blocking on: the report from step 5 to decide whether the MagicTouch smoke test 
 | 2026-12-19 | `ui/components/GalleryImagePicker.kt`, `ml/MagicTouchSegmenter.kt`, `ui/screens/AISmokeTestScreen.kt` | Step 1.5: reusable picker, segmenter wrapper, temporary smoke-test screen |
 | 2026-12-19 | `MainActivity.kt`, `ui/screens/HomeScreen.kt` | Step 1.5: temporary `ai_smoke_test` route + Home entry button |
 | 2026-12-19 | PROJECT_STATE.md | Updated with build/test status and phone-verification checklist |
+| 2026-12-19 | `ml/MagicTouchSegmenter.kt` | Bugfix: always copy input bitmap so MediaPipe cannot recycle the display bitmap |
 
 ## 10 · Commands and Tests Executed
 

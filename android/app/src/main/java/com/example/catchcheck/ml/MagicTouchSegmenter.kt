@@ -77,11 +77,8 @@ class MagicTouchSegmenter(private val context: Context) {
      */
     fun setInputImage(bitmap: Bitmap) {
         val active = segmenter ?: throw IllegalStateException("Segmenter not loaded")
-        val argb = if (bitmap.config == Bitmap.Config.ARGB_8888) {
-            bitmap
-        } else {
-            bitmap.copy(Bitmap.Config.ARGB_8888, false)
-        }
+        // Always copy the bitmap so MediaPipe cannot recycle the display bitmap.
+        val argb = bitmap.copy(Bitmap.Config.ARGB_8888, false)
         try {
             val mpImage = BitmapImageBuilder(argb).build()
             try {
@@ -90,7 +87,7 @@ class MagicTouchSegmenter(private val context: Context) {
                 mpImage.close()
             }
         } finally {
-            if (argb !== bitmap) argb.recycle()
+            argb.recycle()
         }
     }
 
