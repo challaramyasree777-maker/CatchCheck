@@ -1,7 +1,7 @@
 # CatchCheck — Project State
 
 > **Last updated:** 2026-12-19
-> **Current phase:** Step 1.5 (temporary, out of sequence) — MediaPipe MagicTouch interactive-segmentation smoke-test screen **verified working on device.** Mask appears on tap (1024×1024, foreground ~15%, inference ~4383 ms), no crashes. The bitmap-recycle crash triggered by MediaPipe recycling the display bitmap is fixed by always copying before handing to the segmenter.
+> **Current phase:** Step 0 (reference mat generation) + Step 1.5 (MediaPipe MagicTouch smoke test verified on device). Reference mat PDFs are generated and committed; they are the calibration target that Step 2 (CameraX capture + ArUco detection) will use.
 
 ## 01 · Repository Structure
 
@@ -13,6 +13,14 @@ CatchCheck/
 ├── .gitignore
 ├── assets/
 │   └── catchcheck-banner.svg
+├── tools/
+│   ├── make_mat.py                        # Reference mat PDF generator
+│   └── mats/
+│       ├── README.md                      # Printing instructions + marker coordinates
+│       ├── CatchCheck_Mat_A3_DarkNavy.pdf
+│       ├── CatchCheck_Mat_A3_LightGrey.pdf
+│       ├── CatchCheck_Mat_A4_DarkNavy.pdf
+│       └── CatchCheck_Mat_A4_LightGrey.pdf
 ├── docs/
 │   ├── README.md
 │   ├── ARCHITECTURE.md
@@ -77,7 +85,18 @@ CatchCheck/
 | 7 | BatchEvidenceScreen | Done | 6 hardcoded demo fish |
 | 8 | Dark theme | Done | Navy/teal palette |
 
-**Step 1.5 — temporary MediaPipe MagicTouch smoke test (build-verified; device checks pending):**
+**Step 0 — reference mat PDF generation (script-verified):**
+
+| # | Feature | Status | Notes |
+|---|---|---|---|
+| 0a | ArUco marker generation (DICT_4X4_50, IDs 0-3) | Done | OpenCV `generateImageMarker`; markers at 600 px (A3) / 500 px (A4) resolution |
+| 0b | PDF generation with exact physical dimensions | Done | ReportLab; A3 landscape (420×297 mm), A4 landscape (297×210 mm); MediaBox verified |
+| 0c | Four mat variants (A3/A4 × dark-navy/light-grey) | Done | 4 PDFs in `tools/mats/`; all valid with 4 embedded marker images each |
+| 0d | 100 mm calibration bar | Done | Drawn on every mat; tick marks + arrow heads + "100 mm" label |
+| 0e | Marker coordinate documentation | Done | `tools/mats/README.md` — exact top-left and centre (x,y) mm for every marker ID |
+| 0f | Printing instructions | Done | README: Print at 100%, don't scale, verify with cal bar and ruler |
+
+**Step 1.5 — temporary MediaPipe MagicTouch smoke test:**
 
 | # | Feature | Status | Notes |
 |---|---|---|---|
@@ -92,7 +111,7 @@ CatchCheck/
 
 | # | Feature | Status |
 |---|---|---|
-| 1 | Reference mat detection and ArUco calibration | Not started |
+| 1 | Reference mat PDFs generated (`tools/mats/`) | Done — `tools/make_mat.py` | ArUco detection and homography pipeline in the app not started yet |
 | 2 | Perspective correction (homography) | Not started |
 | 3 | Manual fish endpoint measurement | Not started |
 | 4 | MediaPipe MagicTouch interactive segmentation (production flow) | Smoke-test integration only — temporary screen; not wired into capture/measurement yet |
@@ -112,6 +131,16 @@ CatchCheck/
 | 18 | Automated species classification | Deferred to later version |
 
 ## 04 · What Works and What Does Not Work
+
+**Reference mat generator (`tools/make_mat.py`), verified 2026-12-19:**
+
+- All four PDFs generated: A3 Dark Navy, A3 Light Grey, A4 Dark Navy, A4 Light Grey
+- Each PDF contains 4 ArUco DICT_4X4_50 markers (IDs 0-3) at exact positions
+- 100 mm calibration bar with tick marks and label on every mat
+- Info panel annotates marker size plus H/V centre spacing on each mat
+- MediaBox verified: A3 = 420.0×297.0 mm, A4 = 297.0×210.0 mm
+- README at `tools/mats/README.md` documents marker coordinates + printing instructions
+- **NOT tested:** the actual print output (requires a physical printer and ruler)
 
 **Build-level, machine-verified on 2026-12-19:**
 
@@ -137,6 +166,7 @@ CatchCheck/
 
 | Item | Status |
 |---|---|
+| Reference mat PDF generation | ✅ Success (2026-12-19) — 4 PDFs + README, all MediaBox-verified |
 | Gradle build (`assembleDebug`) | ✅ Success (2026-12-19, with MediaPipe 1.4.0) |
 | `testDebugUnitTest` | ✅ Passed (template `ExampleUnitTest`) |
 | Model SHA-256 | ✅ `38431bc66b883404e8397f74c3579404315b9b52b04a46c6346fe906a7309b03` (matches required value exactly) |
@@ -152,7 +182,7 @@ CatchCheck/
 
 ## 06 · Current Errors
 
-**No build errors.** Compile, package, and unit tests all green. Remaining Kotlin warnings are pre-existing `Icons.Default.ArrowBack` deprecations (same pattern as the other screens).
+**No build errors.** Compile, package, and unit tests all green. Reference mat generator runs cleanly. Remaining Kotlin warnings are pre-existing `Icons.Default.ArrowBack` deprecations (same pattern as the other screens).
 
 **Fixed this session:** `MagicTouchSegmenter.setInputImage()` was recycling the display bitmap when the input config was ARGB_8888 — MediaPipe's `BitmapImageBuilder` took the original reference and recycled it internally on close. Fixed by always copying the bitmap before passing to the segmenter (`bitmap.copy(ARGB_8888, false)`), then recycling the copy after use.
 
@@ -182,9 +212,11 @@ CatchCheck/
 
 ## 08 · Exact Next Step
 
-**Smoke-test screen verified working on device.** The MagicTouch model loads, tap-to-segment produces a mask (1024×1024, foreground ~15%, inference ~4383 ms), and the bitmap-recycle crash is fixed. No crash log entries.
+**Reference mat PDFs are generated and committed.** Four A3/A4 mats with ArUco markers at known coordinates are ready in `tools/mats/`.
 
-Next: return to the planned build sequence — **Step 2: CameraX capture** (per SPEC §07). The temporary smoke-test screen and Home button can be removed or retired once the production capture flow is ready. No other project features were touched in this step.
+Next: return to the planned build sequence — **Step 2: CameraX capture + ArUco marker detection** (SPEC §07 items 1-2). The reference mat PDFs must first be printed and physically verified with a ruler before they can be used as the calibration target for the Android CV pipeline.
+
+**Smoke-test screen remains verified working on device.** The MagicTouch model loads, tap-to-segment produces a mask (1024×1024, foreground ~15%, inference ~4383 ms), and the bitmap-recycle crash is fixed. The temporary smoke-test screen and Home button can be removed or retired once the production capture flow is ready.
 
 ## 09 · Files Changed
 
@@ -198,6 +230,7 @@ Next: return to the planned build sequence — **Step 2: CameraX capture** (per 
 | 2026-12-19 | `MainActivity.kt`, `ui/screens/HomeScreen.kt` | Step 1.5: temporary `ai_smoke_test` route + Home entry button |
 | 2026-12-19 | PROJECT_STATE.md | Updated with build/test status and phone-verification checklist |
 | 2026-12-19 | `ml/MagicTouchSegmenter.kt` | Bugfix: always copy input bitmap so MediaPipe cannot recycle the display bitmap |
+| 2026-12-19 | `tools/make_mat.py`, `tools/mats/` (5 files) | Reference mat PDF generator: 4 ArUco mats (A3/A4 × dark-navy/light-grey) + README |
 
 ## 10 · Commands and Tests Executed
 
@@ -211,3 +244,7 @@ Next: return to the planned build sequence — **Step 2: CameraX capture** (per 
 | 2026-12-19 | `adb install -r app-debug.apk` | ✅ Success on phone over wireless adb |
 | 2026-12-19 | `adb devices` / `adb mdns services` / `adb connect` | ⚠️ Wireless link dropped mid-session; phone visible via mDNS but port not answering — manual re-enable needed |
 | 2026-12-19 | Searched repo + user folders for fish images | None found — on-device test needs a gallery fish photo from the user |
+| 2026-12-19 | `python tools/make_mat.py --list` | Printed marker coordinate tables for A3 and A4 |
+| 2026-12-19 | `python tools/make_mat.py` | Generated 4 PDFs + README; all valid, MediaBox-verified (A3: 420.0×297.0 mm, A4: 297.0×210.0 mm) |
+| 2026-12-19 | PDF validation: `MediaBox` regex check | A3: 1190.6×841.9 pt = 420.0×297.0 mm ; A4: 841.9×595.3 pt = 297.0×210.0 mm |
+| 2026-12-19 | PDF validation: embedded image check | Each PDF contains 4 image streams; marker PNGs verified (280k-290k black pixels each) |
