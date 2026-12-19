@@ -24,7 +24,8 @@ fun HomeScreen(
     onNavigateToBatchEvidence: () -> Unit,
     onNavigateToAISmokeTest: () -> Unit,
     onNavigateToCalibration: () -> Unit,
-    onNavigateToMeasurement: () -> Unit
+    onNavigateToMeasurement: () -> Unit,
+    onNavigateToAIMeasurement: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -209,6 +210,28 @@ fun HomeScreen(
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = "Manual Measure",
+                style = MaterialTheme.typography.labelLarge
+            )
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        // AI-assisted measurement entry point
+        OutlinedButton(
+            onClick = onNavigateToAIMeasurement,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp),
+            shape = MaterialTheme.shapes.medium
+        ) {
+            Icon(
+                imageVector = Icons.Default.AutoAwesome,
+                contentDescription = null,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = "AI-Assisted Measure",
                 style = MaterialTheme.typography.labelLarge
             )
         }
