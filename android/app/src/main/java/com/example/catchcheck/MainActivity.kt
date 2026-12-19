@@ -23,6 +23,9 @@ import com.example.catchcheck.ui.theme.CatchCheckTheme
 /** Temporary route for the MediaPipe AI smoke-test screen. Not part of the bottom nav. */
 private const val AI_SMOKE_TEST_ROUTE = "ai_smoke_test"
 
+/** Route for the mat-calibration screen. Not part of the bottom nav. */
+private const val CALIBRATION_ROUTE = "calibration"
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -106,7 +109,8 @@ fun CatchCheckApp() {
                     onNavigateToAISelection = { navController.navigate(Screen.AISelection.route) },
                     onNavigateToMeasurementResults = { navController.navigate(Screen.MeasurementResults.route) },
                     onNavigateToBatchEvidence = { navController.navigate(Screen.BatchEvidence.route) },
-                    onNavigateToAISmokeTest = { navController.navigate(AI_SMOKE_TEST_ROUTE) }
+                    onNavigateToAISmokeTest = { navController.navigate(AI_SMOKE_TEST_ROUTE) },
+                    onNavigateToCalibration = { navController.navigate(CALIBRATION_ROUTE) }
                 )
             }
             composable(Screen.Capture.route) {
@@ -131,6 +135,11 @@ fun CatchCheckApp() {
             }
             composable(AI_SMOKE_TEST_ROUTE) {
                 AISmokeTestScreen(
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
+            composable(CALIBRATION_ROUTE) {
+                CalibrationScreen(
                     onNavigateBack = { navController.popBackStack() }
                 )
             }

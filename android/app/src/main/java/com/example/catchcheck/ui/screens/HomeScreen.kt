@@ -21,7 +21,8 @@ fun HomeScreen(
     onNavigateToAISelection: () -> Unit,
     onNavigateToMeasurementResults: () -> Unit,
     onNavigateToBatchEvidence: () -> Unit,
-    onNavigateToAISmokeTest: () -> Unit
+    onNavigateToAISmokeTest: () -> Unit,
+    onNavigateToCalibration: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -162,6 +163,28 @@ fun HomeScreen(
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = "AI Smoke Test (temporary)",
+                style = MaterialTheme.typography.labelLarge
+            )
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Mat calibration entry point
+        OutlinedButton(
+            onClick = onNavigateToCalibration,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp),
+            shape = MaterialTheme.shapes.medium
+        ) {
+            Icon(
+                imageVector = Icons.Default.Straighten,
+                contentDescription = null,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = "Mat Calibration",
                 style = MaterialTheme.typography.labelLarge
             )
         }

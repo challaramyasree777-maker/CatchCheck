@@ -55,6 +55,8 @@ dependencies {
     implementation(libs.androidx.compose.material.icons.extended)
     // MediaPipe interactive segmentation (MagicTouch) — pinned stable version
     implementation(libs.mediapipe.tasks.vision)
+    // OpenCV — ArUco marker detection + homography (mat calibration). Pinned.
+    implementation(libs.opencv)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
