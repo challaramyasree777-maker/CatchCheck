@@ -26,6 +26,9 @@ private const val AI_SMOKE_TEST_ROUTE = "ai_smoke_test"
 /** Route for the mat-calibration screen. Not part of the bottom nav. */
 private const val CALIBRATION_ROUTE = "calibration"
 
+/** Route for the manual fish measurement screen. Not part of the bottom nav. */
+private const val MEASUREMENT_ROUTE = "measurement"
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -110,7 +113,8 @@ fun CatchCheckApp() {
                     onNavigateToMeasurementResults = { navController.navigate(Screen.MeasurementResults.route) },
                     onNavigateToBatchEvidence = { navController.navigate(Screen.BatchEvidence.route) },
                     onNavigateToAISmokeTest = { navController.navigate(AI_SMOKE_TEST_ROUTE) },
-                    onNavigateToCalibration = { navController.navigate(CALIBRATION_ROUTE) }
+                    onNavigateToCalibration = { navController.navigate(CALIBRATION_ROUTE) },
+                    onNavigateToMeasurement = { navController.navigate(MEASUREMENT_ROUTE) }
                 )
             }
             composable(Screen.Capture.route) {
@@ -140,6 +144,11 @@ fun CatchCheckApp() {
             }
             composable(CALIBRATION_ROUTE) {
                 CalibrationScreen(
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
+            composable(MEASUREMENT_ROUTE) {
+                MeasurementScreen(
                     onNavigateBack = { navController.popBackStack() }
                 )
             }

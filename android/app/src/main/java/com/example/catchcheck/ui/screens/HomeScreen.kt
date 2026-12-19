@@ -22,7 +22,8 @@ fun HomeScreen(
     onNavigateToMeasurementResults: () -> Unit,
     onNavigateToBatchEvidence: () -> Unit,
     onNavigateToAISmokeTest: () -> Unit,
-    onNavigateToCalibration: () -> Unit
+    onNavigateToCalibration: () -> Unit,
+    onNavigateToMeasurement: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -185,6 +186,28 @@ fun HomeScreen(
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = "Mat Calibration",
+                style = MaterialTheme.typography.labelLarge
+            )
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        // Manual fish measurement entry point
+        OutlinedButton(
+            onClick = onNavigateToMeasurement,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp),
+            shape = MaterialTheme.shapes.medium
+        ) {
+            Icon(
+                imageVector = Icons.Default.Straighten,
+                contentDescription = null,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = "Manual Measure",
                 style = MaterialTheme.typography.labelLarge
             )
         }
