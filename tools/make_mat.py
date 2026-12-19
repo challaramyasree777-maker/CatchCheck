@@ -47,6 +47,8 @@ A4_LANDSCAPE  = (A4[1], A4[0])   # 297×210 mm  →  ( 841.89, 595.28) pt
 
 PT_PER_MM = mm  # = 2.8346…
 
+QUIET_ZONE_MM = 10  # white border around every marker, added to improve ArUco detection
+
 # ---------------------------------------------------------------------------
 # Mat definitions  (all dimensions in mm, origin = top-left)
 # ---------------------------------------------------------------------------
@@ -211,46 +213,83 @@ def draw_calibration_bar(c, page_w_mm, page_h_mm, bar_length_mm, colour, text_co
     c.drawCentredString(pdf_x(bar_x_mid), label_y, f"{int(bar_length_mm)} mm")
 
 
+def draw_quiet_zone(c, tl_x_mm, tl_y_mm, marker_mm, quiet_zone_mm, page_h_mm):
+    """Draw a white filled rectangle around a marker (the quiet zone / border).
+
+    The quiet zone extends ``quiet_zone_mm`` beyond each edge of the marker,
+    giving the ArUco detector a clean white margin.
+    """
+    qz_x = tl_x_mm - quiet_zone_mm
+    qz_y = tl_y_mm - quiet_zone_mm
+    qz_size = marker_mm + 2 * quiet_zone_mm
+
+    c.setFillColor(HexColor("#FFFFFF"))
+    c.setStrokeColor(HexColor("#FFFFFF"))
+    c.setLineWidth(0)
+    c.rect(pdf_x(qz_x),
+           pdf_y(qz_y, qz_size, page_h_mm),
+           pdf_w(qz_size),
+           pdf_w(qz_size),
+           fill=1, stroke=0)
+
+
 def draw_marker_label(c, marker_id, cx_mm, cy_mm, marker_mm, text_colour,
-                      page_h_mm):
-    """Place a small 'ID N' label centred below the marker."""
+                      page_h_mm, quiet_zone_mm):
+    """Place a small 'ID N' label centred below the marker, outside the quiet zone."""
     c.setFillColor(text_colour)
     c.setFont("Helvetica", 7)
-    label_y = pdf_y(cy_mm + marker_mm / 2 + 1.5, 0, page_h_mm)
+    # Position label 2 mm below the quiet zone (which extends quiet_zone_mm
+    # beyond the marker edge).
+    label_y = pdf_y(cy_mm + marker_mm / 2 + quiet_zone_mm + 2, 0, page_h_mm)
     c.drawCentredString(pdf_x(cx_mm), label_y, f"ID {marker_id}")
 
 
 def draw_info_panel(c, mat_def, positions, theme_c, page_w_mm, page_h_mm,
-                    calib_mm):
-    """Draw a small dimension panel at the top-centre of the mat."""
+                    calib_mm, quiet_zone_mm):
+    """Draw a small dimension panel at the top-centre of the mat, clear of quiet zones.
+
+    The panel must fit in the strip above the top markers' quiet zones,
+    whose top edge is at ``margin - quiet_zone`` mm from the page top.
+    """
     s = mat_def["marker_size_mm"]
+    m = mat_def["margin_mm"]
     h_spacing, v_spacing = marker_spacing(positions)
 
-    lines = [
-        f"Marker:  {s} × {s} mm   |   Calibration bar:  {int(calib_mm)} mm",
-        f"Centre spacing:  {h_spacing:.0f} mm (H)   ×   {v_spacing:.0f} mm (V)",
-    ]
+    # Available height above the top markers' quiet zone
+    avail_h = m - quiet_zone_mm  # mm from page top to quiet-zone top edge
 
-    # panel background
-    panel_y    = 4  # mm from top
-    panel_h_mm = 10
+    line = (
+        f"Marker {s}×{s} mm"
+        f"  |  H-spacing {h_spacing:.0f} mm"
+        f"  |  V-spacing {v_spacing:.0f} mm"
+        f"  |  Cal bar {int(calib_mm)} mm"
+        f"  |  Quiet zone {quiet_zone_mm} mm"
+    )
+
     panel_x_mm = 10
     panel_w_mm = page_w_mm - 20
 
-    c.setFillColor(theme_c["bg"])
-    c.setStrokeColor(theme_c["accent"])
-    c.setLineWidth(0.5)
-    c.roundRect(pdf_x(panel_x_mm),
-                pdf_y(panel_y + panel_h_mm, 0, page_h_mm),
-                pdf_w(panel_w_mm),
-                pdf_w(panel_h_mm),
-                3 * PT_PER_MM, fill=1, stroke=1)
+    if avail_h >= 6:
+        # Enough room for a background box with text
+        panel_y = 1
+        panel_h_mm = avail_h - 2
+        c.setFillColor(theme_c["bg"])
+        c.setStrokeColor(theme_c["accent"])
+        c.setLineWidth(0.5)
+        c.roundRect(pdf_x(panel_x_mm),
+                    pdf_y(panel_y + panel_h_mm, 0, page_h_mm),
+                    pdf_w(panel_w_mm),
+                    pdf_w(panel_h_mm),
+                    3 * PT_PER_MM, fill=1, stroke=1)
+        text_y = pdf_y(panel_y + panel_h_mm / 2 + 2, 0, page_h_mm)
+        c.setFont("Helvetica", 6)
+    else:
+        # Tight fit — text only, no background box
+        text_y = pdf_y(avail_h / 2 + 1.5, 0, page_h_mm)
+        c.setFont("Helvetica", 5)
 
     c.setFillColor(theme_c["text"])
-    c.setFont("Helvetica", 8)
-    for i, line in enumerate(lines):
-        ly = pdf_y(panel_y + 4 + i * 4, 0, page_h_mm)
-        c.drawCentredString(pdf_x(page_w_mm / 2), ly, line)
+    c.drawCentredString(pdf_x(page_w_mm / 2), text_y, line)
 
 
 def draw_corner_coord_table(c, positions, mat_def, theme_c, page_h_mm):
@@ -302,11 +341,17 @@ def generate_mat(output_dir, mat_name, mat_def, colour_name, colour_def):
     c.setTitle(f"CatchCheck {mat_name} Reference Mat — {colour_name.replace('_', ' ').title()}")
     c.setAuthor("CatchCheck Reference Mat Generator")
     c.setSubject(f"ArUco DICT_4X4_50 markers 0-3; marker {S}mm; "
+                 f"quiet-zone {QUIET_ZONE_MM}mm; "
                  f"H-spacing {h_sp:.0f}mm; V-spacing {v_sp:.0f}mm")
 
     # Fill background
     c.setFillColor(colour_def["bg"])
     c.rect(0, 0, pp[0], pp[1], fill=1, stroke=0)
+
+    # Draw white quiet zones first (behind markers)
+    for mid in MARKER_IDS:
+        tl = positions[mid]["top_left"]
+        draw_quiet_zone(c, tl[0], tl[1], S, QUIET_ZONE_MM, H)
 
     # Place markers
     for mid in MARKER_IDS:
@@ -319,16 +364,16 @@ def generate_mat(output_dir, mat_name, mat_def, colour_name, colour_def):
                     width=pdf_w(S),
                     height=pdf_w(S))
 
-        # Label
+        # Label (outside quiet zone)
         draw_marker_label(c, mid, positions[mid]["centre"][0],
                           positions[mid]["centre"][1], S,
-                          colour_def["text"], H)
+                          colour_def["text"], H, QUIET_ZONE_MM)
 
     # Calibration bar
     draw_calibration_bar(c, W, H, 100, colour_def["calib_line"], colour_def["text"])
 
-    # Info panel
-    draw_info_panel(c, mat_def, positions, colour_def, W, H, 100)
+    # Info panel (clear of quiet zones)
+    draw_info_panel(c, mat_def, positions, colour_def, W, H, 100, QUIET_ZONE_MM)
 
     # Small corner-coordinate table (optional — keep it clean)
     # draw_corner_coord_table(c, positions, mat_def, colour_def, H)
@@ -378,10 +423,15 @@ steps below before using the mat.
    printer has scaled the output. Reprint with scaling disabled.
 
 2. **Marker width** — measure one marker square from outer edge to outer
-   edge (includes the white border). The A3 markers are 60 × 60 mm; the
-   A4 markers are 50 × 50 mm.
+   edge (includes the ArUco white border). The A3 markers are 60 × 60 mm;
+   the A4 markers are 50 × 50 mm.
 
-3. **Marker-centre spacing** — measure the distance between the centres
+3. **Quiet zone** — a 10 mm printed white border surrounds every marker
+   outside the marker square itself. Verify that the white quiet zone
+   extends at least 10 mm beyond each edge of the marker on the printout.
+   This is the margin the ArUco detector needs for reliable detection.
+
+4. **Marker-centre spacing** — measure the distance between the centres
    of opposite markers:
 
    | Mat | Horizontal spacing | Vertical spacing |
@@ -396,9 +446,11 @@ steps below before using the mat.
 
 All coordinates are in **millimetres**, measured from the **top-left
 corner** of the page. The marker origin is its **top-left corner**
-(outer edge, including the white border).
+(outer edge of the marker square, **not** including the quiet zone).
+Each marker has a **10 mm white quiet zone** extending beyond the marker
+on all four sides.
 
-### A3 mat  (420 × 297 mm, marker 60 × 60 mm)
+### A3 mat  (420 × 297 mm, marker 60 × 60 mm, quiet zone 10 mm)
 
 | ID  | Top-left (x, y) | Centre (x, y) |
 |-----|----------------|--------------|
@@ -410,7 +462,7 @@ corner** of the page. The marker origin is its **top-left corner**
 **H-centre spacing:**  370 − 50 = **320 mm**
 **V-centre spacing:**  247 − 50 = **197 mm**
 
-### A4 mat  (297 × 210 mm, marker 50 × 50 mm)
+### A4 mat  (297 × 210 mm, marker 50 × 50 mm, quiet zone 10 mm)
 
 | ID  | Top-left (x, y) | Centre (x, y) |
 |-----|----------------|--------------|
@@ -434,7 +486,8 @@ corner** of the page. The marker origin is its **top-left corner**
 
 - **Dictionary:**  `DICT_4X4_50`  (4-bit-per-side markers, 50 in total)
 - **Marker IDs used:**  0, 1, 2, 3
-- **Border bits:**  1  (standard white border)
+- **Border bits:**  1  (standard white border embedded in the marker image)
+- **Quiet zone:**  10 mm printed white border around every marker (outside the marker square)
 
 ## Re-generating
 
@@ -480,7 +533,8 @@ def main():
             h_sp, v_sp = marker_spacing(pos)
             print(f"\n{'='*60}")
             print(f"  {mat_name} mat  ({md['width_mm']} × {md['height_mm']} mm, "
-                  f"marker {md['marker_size_mm']}×{md['marker_size_mm']} mm)")
+                  f"marker {md['marker_size_mm']}×{md['marker_size_mm']} mm, "
+                  f"quiet zone {QUIET_ZONE_MM} mm)")
             print(f"{'='*60}")
             print(f"  {'ID':<6} {'Top-left (x,y) mm':<22} {'Centre (x,y) mm'}")
             print(f"  {'-'*6} {'-'*22} {'-'*20}")
@@ -509,6 +563,7 @@ def main():
                 h_sp, v_sp = marker_spacing(pos)
                 print(f"  OK  {path.name}")
                 print(f"      {md['label']}  |  marker {md['marker_size_mm']}x{md['marker_size_mm']} mm"
+                      f"  |  quiet zone {QUIET_ZONE_MM} mm"
                       f"  |  H-spacing {h_sp:.0f} mm  |  V-spacing {v_sp:.0f} mm")
                 print(f"      corners (mm) — "
                       + ",  ".join(

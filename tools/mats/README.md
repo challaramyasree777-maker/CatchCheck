@@ -32,10 +32,15 @@ steps below before using the mat.
    printer has scaled the output. Reprint with scaling disabled.
 
 2. **Marker width** — measure one marker square from outer edge to outer
-   edge (includes the white border). The A3 markers are 60 × 60 mm; the
-   A4 markers are 50 × 50 mm.
+   edge (includes the ArUco white border). The A3 markers are 60 × 60 mm;
+   the A4 markers are 50 × 50 mm.
 
-3. **Marker-centre spacing** — measure the distance between the centres
+3. **Quiet zone** — a 10 mm printed white border surrounds every marker
+   outside the marker square itself. Verify that the white quiet zone
+   extends at least 10 mm beyond each edge of the marker on the printout.
+   This is the margin the ArUco detector needs for reliable detection.
+
+4. **Marker-centre spacing** — measure the distance between the centres
    of opposite markers:
 
    | Mat | Horizontal spacing | Vertical spacing |
@@ -50,9 +55,11 @@ steps below before using the mat.
 
 All coordinates are in **millimetres**, measured from the **top-left
 corner** of the page. The marker origin is its **top-left corner**
-(outer edge, including the white border).
+(outer edge of the marker square, **not** including the quiet zone).
+Each marker has a **10 mm white quiet zone** extending beyond the marker
+on all four sides.
 
-### A3 mat  (420 × 297 mm, marker 60 × 60 mm)
+### A3 mat  (420 × 297 mm, marker 60 × 60 mm, quiet zone 10 mm)
 
 | ID  | Top-left (x, y) | Centre (x, y) |
 |-----|----------------|--------------|
@@ -64,7 +71,7 @@ corner** of the page. The marker origin is its **top-left corner**
 **H-centre spacing:**  370 − 50 = **320 mm**
 **V-centre spacing:**  247 − 50 = **197 mm**
 
-### A4 mat  (297 × 210 mm, marker 50 × 50 mm)
+### A4 mat  (297 × 210 mm, marker 50 × 50 mm, quiet zone 10 mm)
 
 | ID  | Top-left (x, y) | Centre (x, y) |
 |-----|----------------|--------------|
@@ -88,7 +95,8 @@ corner** of the page. The marker origin is its **top-left corner**
 
 - **Dictionary:**  `DICT_4X4_50`  (4-bit-per-side markers, 50 in total)
 - **Marker IDs used:**  0, 1, 2, 3
-- **Border bits:**  1  (standard white border)
+- **Border bits:**  1  (standard white border embedded in the marker image)
+- **Quiet zone:**  10 mm printed white border around every marker (outside the marker square)
 
 ## Re-generating
 

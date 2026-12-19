@@ -29,6 +29,7 @@ The iQOO Builders Cup entry targets a repeatable ~3-minute demonstration.
 
 ### 3.1 — Reference Mat Calibration
 - Printed mat with ArUco fiducial markers at known physical spacing.
+- Each marker surrounded by a 10 mm printed white quiet zone (border) for reliable ArUco detection.
 - CameraX capture with orientation sensor alignment guidance.
 - OpenCV marker detection → homography → perspective rectification.
 - Pixel-to-centimetre scale conversion from known marker geometry.

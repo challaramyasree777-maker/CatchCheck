@@ -95,6 +95,7 @@ CatchCheck/
 | 0d | 100 mm calibration bar | Done | Drawn on every mat; tick marks + arrow heads + "100 mm" label |
 | 0e | Marker coordinate documentation | Done | `tools/mats/README.md` — exact top-left and centre (x,y) mm for every marker ID |
 | 0f | Printing instructions | Done | README: Print at 100%, don't scale, verify with cal bar and ruler |
+| 0g | 10 mm white quiet zone around every marker | Done | White rectangle drawn behind each marker; improves ArUco detection margin |
 
 **Step 1.5 — temporary MediaPipe MagicTouch smoke test:**
 
@@ -136,10 +137,13 @@ CatchCheck/
 
 - All four PDFs generated: A3 Dark Navy, A3 Light Grey, A4 Dark Navy, A4 Light Grey
 - Each PDF contains 4 ArUco DICT_4X4_50 markers (IDs 0-3) at exact positions
+- Each marker has a 10 mm printed white quiet zone (border) extending beyond the marker square
+- ID labels are positioned outside the quiet zones
 - 100 mm calibration bar with tick marks and label on every mat
-- Info panel annotates marker size plus H/V centre spacing on each mat
+- Info panel annotates marker size, H/V centre spacing, and quiet zone; positioned to clear quiet zones
 - MediaBox verified: A3 = 420.0×297.0 mm, A4 = 297.0×210.0 mm
-- README at `tools/mats/README.md` documents marker coordinates + printing instructions
+- README at `tools/mats/README.md` documents marker coordinates, quiet zones + printing instructions
+- ArUco detection verified on all four rasterized PDFs (all IDs 0-3 detected)
 - **NOT tested:** the actual print output (requires a physical printer and ruler)
 
 **Build-level, machine-verified on 2026-12-19:**
