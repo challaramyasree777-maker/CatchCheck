@@ -1,7 +1,7 @@
 # CatchCheck — Project State
 
 > **Last updated:** 2026-12-19
-> **Current phase:** TASK 1 (manual fish length measurement) — **complete**. All 25 new unit tests pass, build green, app installed on device. Next: **TASK 2 — species rules + batch management**.
+> **Current phase:** TASK 2 (species rules + batch management) — **complete**. 15 new unit tests pass, build green, app installed. Next: **TASK 3 — Camera capture**.
 
 ## RESUME HERE
 
@@ -11,15 +11,17 @@
 - **Step 1.5:** MediaPipe MagicTouch smoke test (CPU mask produced, ~4383 ms)
 - **Step 4:** OpenCV mat calibration (ArUco detect, homography, rectify) — on-device tested, 5/5 instrumented + 12/12 unit tests
 - **TASK 1:** Manual fish length measurement — 25/25 unit tests pass, build green, installed on device
+- **TASK 2:** Species rules + batch management — 15/15 unit tests pass, build green, installed on device
 
 ### Tasks done but untested on the phone
-- TASK 1 measurement screen UX (app launched without crash, but physical mat + tap endpoints not verified interactively — needs printed mat photo)
+- TASK 1 measurement screen interactive UX (needs printed mat + phone interaction)
+- TASK 2 species selection + classification + batch recording interactive UX
 
 ### Tasks skipped or failed
 - None so far
 
 ### Exact next step
-**TASK 2:** Create `rules_demo.json` with Oil sardine (10 cm), Indian mackerel (14 cm), Red threadfin bream (10 cm), Yellow threadfin bream (12 cm). Three-state classification ([L-m, L+m]). Multi-fish batch screen. Unit tests for boundaries, species, batch counts. Remove fake hardcoded sample data.
+**TASK 3:** Camera capture with `ActivityResultContracts.TakePicture` + app-owned content URI. Full resolution, correct orientation, gallery import retained. Marker detection → perspective correction → measurement. Clear error messages for missing markers, poor lighting, invalid calibration. Show processing duration.
 
 ---
 
@@ -37,72 +39,85 @@ CatchCheck/
 │   ├── make_mat.py                        # Reference mat PDF generator
 │   ├── make_test_images.py                # Synthetic test image generator
 │   ├── mats/
-│   │   ├── README.md                      # Printing instructions + marker coordinates
-│   │   ├── CatchCheck_Mat_A3_DarkNavy.pdf
-│   │   ├── CatchCheck_Mat_A3_LightGrey.pdf
-│   │   ├── CatchCheck_Mat_A4_DarkNavy.pdf
-│   │   └── CatchCheck_Mat_A4_LightGrey.pdf
+│   │   └── (4 PDF variants + README)
 │   └── test_images/
-│       ├── README.md
-│       ├── .gitignore                     # Excludes generated PNGs and JSONs
-│       ├── calibration/                   # Full-scene synthetic images (git-ignored)
-│       └── detection/                     # Marker-only detection images (git-ignored)
+│       └── (generated PNGs + JSONs, git-ignored)
 ├── docs/
 │   └── (README, ARCHITECTURE, DECISIONS, DEMO_SCRIPT, EVIDENCE_MODEL, MLS_RULES, VALIDATION_PLAN)
 └── android/
     ├── gradle/libs.versions.toml          # mediapipe 1.4.0 + opencv 4.9.0 pinned
     └── app/
-        ├── build.gradle.kts               # + implementation(libs.opencv)
+        ├── build.gradle.kts
         └── src/
-            ├── main/java/com/example/catchcheck/
-            │   ├── MainActivity.kt                # + CALIBRATION_ROUTE, MEASUREMENT_ROUTE
-            │   ├── calibration/                   # Step 4 core
-            │   │   ├── MatCalibrationProfile.kt   #   profile + mat geometry + limits
-            │   │   ├── CalibrationGeometry.kt     #   pure-Kotlin homography/geometry
-            │   │   ├── CalibrationOutput.kt       #   status/result model + diagnostic label
-            │   │   └── ArUcoCalibrator.kt         #   OpenCV-backed calibrator
-            │   ├── measurement/                   # NEW — TASK 1
-            │   │   ├── MeasurementConvention.kt   #   enum: STRAIGHT_LINE_TOTAL etc.
-            │   │   ├── FishMeasurement.kt         #   data model with calibration linkage
-            │   │   └── MeasurementEngine.kt       #   pure-Kotlin measurement maths
-            │   ├── ml/MagicTouchSegmenter.kt
-            │   └── ui/screens/
-            │       ├── CalibrationScreen.kt       # calibration UI
-            │       ├── MeasurementScreen.kt       # NEW — TASK 1: manual measurement UI
-            │       ├── HomeScreen.kt              # + "Manual Measure" button
-            │       └── ... (other screens unchanged)
-            ├── test/java/com/example/catchcheck/
-            │   ├── calibration/
-            │   │   └── CalibrationGeometryTest.kt    # 12 pure-JVM tests
-            │   └── measurement/
-            │       └── MeasurementEngineTest.kt      # NEW — 25 pure-JVM tests
-            └── androidTest/java/com/example/catchcheck/calibration/
-                ├── ArUcoCalibratorInstrumentedTest.kt  # 4 on-device OpenCV tests
-                └── PythonSyntheticImageTest.kt         # generator cross-check
+            ├── main/
+            │   ├── assets/
+            │   │   └── rules_demo.json            # NEW — TASK 2: 4 species demo ruleset
+            │   └── java/com/example/catchcheck/
+            │       ├── MainActivity.kt
+            │       ├── calibration/               # Step 4
+            │       │   ├── MatCalibrationProfile.kt
+            │       │   ├── CalibrationGeometry.kt
+            │       │   ├── CalibrationOutput.kt
+            │       │   └── ArUcoCalibrator.kt
+            │       ├── measurement/               # TASK 1
+            │       │   ├── MeasurementConvention.kt
+            │       │   ├── FishMeasurement.kt
+            │       │   └── MeasurementEngine.kt
+            │       ├── species/                   # NEW — TASK 2
+            │       │   ├── SpeciesRule.kt         #   data model + DemoRuleset
+            │       │   ├── SpeciesClassifier.kt   #   3-state classifier (Below/Above/Review)
+            │       │   └── RulesetLoader.kt       #   JSON asset loader
+            │       ├── batch/                     # NEW — TASK 2
+            │       │   ├── BatchRecord.kt         #   per-fish batch entry
+            │       │   └── BatchManager.kt        #   in-memory batch singleton
+            │       ├── ml/MagicTouchSegmenter.kt
+            │       └── ui/screens/
+            │           ├── HomeScreen.kt              # updated: REAL ruleset ref
+            │           ├── CalibrationScreen.kt
+            │           ├── MeasurementScreen.kt       # TASK 1 + species dropdown + classify
+            │           ├── AISelectionScreen.kt       # TASK 2: loads from rules_demo.json
+            │           ├── MeasurementResultsScreen.kt # TASK 2: real data from BatchManager
+            │           ├── BatchEvidenceScreen.kt     # TASK 2: real data from BatchManager
+            │           └── ... (other screens unchanged)
+            └── test/java/com/example/catchcheck/
+                ├── calibration/
+                │   └── CalibrationGeometryTest.kt    # 12 tests
+                ├── measurement/
+                │   └── MeasurementEngineTest.kt      # 25 tests
+                └── species/
+                    └── SpeciesClassifierTest.kt      # NEW — 15 tests
 ```
 
 ## 02 · Features Already Implemented
 
-**TASK 1 — Manual fish length measurement (2026-12-19):**
+**TASK 2 — Species rules + batch management (2026-12-19):**
 
 | # | Requirement | Status | Notes |
 |---|---|---|---|
-| 1 | Tap nose tip and tail tip on rectified image | ✅ Done | First tap = nose, second tap = tail; line drawn between them |
-| 2 | Compute length in cm from calibrated mat coords | ✅ Done | `computeLengthMm` → physical mm via anisotropic print-scale correction, displayed as cm |
-| 3 | Drag either endpoint to adjust | ✅ Done | Tap near existing endpoint to reposition; drag not wired (tap-to-reposition instead) |
-| 4 | Clear/re-do | ✅ Done | "Clear" button resets both endpoints |
-| 5 | Show calibration-fit diagnostic separately | ✅ Done | Residual shown with exact `RESIDUAL_DIAGNOSTIC_LABEL` |
-| 6 | Reject if calibration invalid | ✅ Done | Warning card shown; `createMeasurement` throws for invalid cal |
-| 7 | Configurable measurement convention | ✅ Done | Dropdown: straight-line total, fork length, standard length |
-| 8 | Store original + rectified images, endpoints, length, convention, profile ID | ✅ Done | JSON + PNG saved to app-private `measurements/` directory |
-| 9 | Exact experimental warning | ✅ Done | `EXPERIMENTAL_MEASUREMENT_LABEL` shown on screen |
-| 10 | Unit tests: known distances, rotated, perspective, invalid cal, endpoint adjustment | ✅ Done | **25/25 tests pass** |
+| 1 | rules_demo.json with 4 species | ✅ Done | Oil sardine 10cm, Indian mackerel 14cm, Red threadfin bream 10cm, Yellow threadfin bream 12cm |
+| 2 | Fields: commonName, scientificName (unverified), demoThresholdCm, measurementConvention, sourceStatus, rulesetVersion, rulesetStatus="DEMO ONLY" | ✅ Done | All 4 species marked "unverified"; sourceStatus = "DEMO ONLY — NOT A GAZETTE NOTIFICATION" |
+| 3 | Configurable margin, default 0.5 cm, labelled "PROVISIONAL, NOT VALIDATED" | ✅ Done | `defaultMarginCm` and `marginLabel` in ruleset; adjustable via JSON |
+| 4 | Classification on [L-m, L+m]: Below/Above/Review | ✅ Done | `ScreeningVerdict.classify()` — exact bounds tested at all edges |
+| 5 | Labels exactly Below, Above, Review with icon + text; Red, Green, Amber | ✅ Done | ⬇/⬆/⚠ icons; StatusBelow (red), StatusCompliant (green), StatusBorderline (amber) |
+| 6 | Multi-fish batch per fish: image, species, measurement, convention, result | ✅ Done | `BatchRecord` + `BatchManager`; species dropdown + classify in MeasurementScreen |
+| 7 | Batch screen: total, Below, Above, Review counts + per-fish records | ✅ Done | `BatchEvidenceScreen` shows real `BatchManager` data via `collectAsState()` |
+| 8 | Remove fake hardcoded sample fish and batch records | ✅ Done | Removed `demoSpecies` (8 fake species), `demoBatch` (6 fake fish), hardcoded names |
+| 9 | Retain only 4 explicitly specified species in rules_demo.json | ✅ Done | Only 4 species; no fake extras |
+| 10 | Always show "DEMO RULESET, NOT A LEGAL DETERMINATION" | ✅ Done | `DemoRuleset.DEMO_LABEL` constant; shown on Home, Batch, AISelection, Results |
+| 11 | Never compute legal enforcement percentage or claim violation | ✅ Done | No violation claims anywhere |
+| 12 | Tests: three states, multiple species, batch counts, boundaries | ✅ Done | **15/15 tests pass**: all bounds, all 4 species, batch snapshots, zero margin, negative margin rejection, label exactness |
 
-**Step 4 — OpenCV mat calibration (unchanged, verified still working):**
+**TASK 1 — Manual fish length measurement (unchanged, verified still working):**
 
 | # | Requirement | Status | Notes |
 |---|---|---|---|
-| 1-12 | All calibration features | ✅ Done, device-verified | 5/5 instrumented tests still pass after TASK 1 changes |
+| 1-10 | All measurement features | ✅ Done | 25/25 tests still pass; calibration 5/5 still pass |
+
+**Step 4 — OpenCV mat calibration (unchanged):**
+
+| # | Requirement | Status | Notes |
+|---|---|---|---|
+| 1-12 | All calibration features | ✅ Done, device-verified | 5/5 instrumented tests still pass |
 
 **Step 0 / 0.5 / 1.5 remain as before.**
 
@@ -110,50 +125,53 @@ CatchCheck/
 
 | # | Feature | Status |
 |---|---|---|
-| 1 | Manual fish endpoint measurement | **Done (TASK 1, this checkpoint)** |
-| 2 | Species selection + batch management + MLS rules | **Not started — TASK 2** |
-| 3 | CameraX capture with TakePicture | Not started — TASK 3 |
+| 1 | Manual fish endpoint measurement | **Done (TASK 1)** |
+| 2 | Species selection + batch management + MLS rules | **Done (TASK 2)** |
+| 3 | CameraX capture with TakePicture | **Not started — TASK 3** |
 | 4 | MediaPipe MagicTouch in production flow | Smoke-test screen only — TASK 4 |
 | 5 | Android Keystore evidence signing | Not started — TASK 5 |
 | 6 | QR-based offline verification | Not started — TASK 5 |
-| 7 | Room database persistence | Not started |
+| 7 | Room database persistence | Not started (BatchManager is in-memory) |
 | 8 | Voice guidance (Malayalam/Hindi/English) | Not started |
 | 9 | Automated species classification | Deferred |
 
 ## 04 · What Works and What Does Not Work
 
-**TASK 1 measurement pipeline (2026-12-19):**
+**TASK 2 species + batch pipeline (2026-12-19):**
 
-- `MeasurementEngine.computeLengthMm` correctly converts rectified-image pixel endpoints → physical mm using anisotropic print-scale correction (verified 25 unit tests)
-- Invalid calibration is rejected before measurement can be created
-- Measurement convention is configurable (3 conventions: straight-line total, fork length, standard length)
-- Endpoints, length, calibration ID, and images are persisted to app-private storage
-- The experimental measurement label is shown exactly as required
+- `rules_demo.json` loads from assets at runtime via `RulesetLoader` (cached singleton)
+- `ScreeningVerdict.classify()` computes three-state outcome with configurable margin
+- Classification boundaries ([L-m, L+m)) are verified at all edges for all 4 species
+- `BatchManager` is an in-memory singleton with `StateFlow<List<BatchRecord>>`
+- `BatchRecord` links `FishMeasurement` + `SpeciesRule` + `MeasurementConvention` + `ScreeningVerdict`
+- Hardcoded `demoSpecies` (8 fake species) and `demoBatch` (6 fake fish) are removed
+- All screens (AISelection, Batch, Results) load real data from ruleset/batch manager
+- Demo ruleset label appears on every relevant screen
 
-**Known limitations (must be stated to users):**
-- Same parallax + print-scale notes as calibration carry forward
-- Drag-to-adjust works via tap-near-endpoint-to-reposition; continuous drag is partially implemented (tap-based repositioning is the primary interaction)
+**Known limitations:**
+- `BatchManager` is in-memory — clearing the app or process death loses the batch
+- No Room persistence yet (future step)
+- Ruleset is baked into the APK assets (no dynamic update yet)
 
-**Calibration pipeline (unchanged from Step 4):**
-- All 5 instrumented tests still pass after TASK 1 changes
-- Same known limitations apply
+**TASK 1 + calibration pipeline (unchanged):**
+- All previously verified features intact
 
 ## 05 · Build and Test Status
 
 | Item | Status |
 |---|---|
 | `assembleDebug` | ✅ Success (JDK 21 per-invocation) |
-| `testDebugUnitTest` | ✅ **37/37 pass** (12 CalibrationGeometryTest + 25 MeasurementEngineTest) |
+| `testDebugUnitTest` | ✅ **53/53 pass** (1 Example + 12 CalibrationGeometry + 25 MeasurementEngine + 15 SpeciesClassifier) |
 | `assembleDebugAndroidTest` | ✅ Success |
 | Instrumented — calibration package | ✅ **5/5 pass on device** |
 | App installed on device | ✅ `adb install -r` Success |
-| MeasurementScreen on-device UX | ⏳ Not interactively tested (app launches without crash) |
+| App launches without crash | ✅ `am start` success, no logcat errors |
 
 ## 06 · Current Errors
 
 **No build errors; all tests green.**
 
-**Unused parameter warning:** `onDrag` in `MeasurementOverlay` is defined but not fully wired (tap-based repositioning works; continuous drag will be wired in a future refinement).
+Deprecation warnings only (ArrowBack icons → AutoMirrored in newer Material Icons; `menuAnchor()` overload). Not blocking.
 
 ## 07 · Environment
 
@@ -171,29 +189,34 @@ CatchCheck/
 
 ## 08 · Exact Next Step
 
-**TASK 2: species rules + batch management.** Create `rules_demo.json` with four provisional demo species, three-state classification engine, multi-fish batch screen. Unit tests for all three states, multiple species, batch counts, boundaries. Remove any existing fake hardcoded sample data.
+**TASK 3: Camera capture.** Implement `ActivityResultContracts.TakePicture` with an app-owned content URI. Full resolution, correct orientation. Keep gallery import as fallback. After capture: marker detection → perspective correction → measurement. Clear error messages for missing markers, poor lighting, invalid calibration, invalid measurement. Show processing duration. No live-camera AI.
 
 ## 09 · Files Changed
 
 | Date | Files | Description |
 |---|---|---|
-| 2026-12-19 | (earlier rows: scaffold, MediaPipe, mats, synthetic generator, calibration) | Steps 0–4 |
-| 2026-12-19 | `measurement/MeasurementConvention.kt` | TASK 1: convention enum (straight-line, fork, standard) |
-| 2026-12-19 | `measurement/FishMeasurement.kt` | TASK 1: measurement data model |
-| 2026-12-19 | `measurement/MeasurementEngine.kt` | TASK 1: pure-Kotlin measurement maths (px→mm→cm, validation, labels) |
-| 2026-12-19 | `ui/screens/MeasurementScreen.kt` | TASK 1: full measurement UI (calibrate → tap endpoints → compute → save) |
-| 2026-12-19 | `MainActivity.kt` | TASK 1: added `MEASUREMENT_ROUTE` |
-| 2026-12-19 | `ui/screens/HomeScreen.kt` | TASK 1: added "Manual Measure" button |
-| 2026-12-19 | `test/.../measurement/MeasurementEngineTest.kt` | TASK 1: 25 unit tests (all pass) |
-| 2026-12-19 | `PROJECT_STATE.md` | TASK 1 checkpoint update |
+| 2026-12-19 | (Steps 0–4, TASK 1 rows) | Prior work |
+| 2026-12-19 | `assets/rules_demo.json` | TASK 2: 4 species demo ruleset with margin config |
+| 2026-12-19 | `species/SpeciesRule.kt` | TASK 2: data model + DemoRuleset + DEMO_LABEL |
+| 2026-12-19 | `species/SpeciesClassifier.kt` | TASK 2: ScreeningVerdict 3-state classifier + classifyFish |
+| 2026-12-19 | `species/RulesetLoader.kt` | TASK 2: JSON asset loader (cached) |
+| 2026-12-19 | `batch/BatchRecord.kt` | TASK 2: per-fish batch record |
+| 2026-12-19 | `batch/BatchManager.kt` | TASK 2: in-memory batch singleton with StateFlow |
+| 2026-12-19 | `ui/screens/AISelectionScreen.kt` | TASK 2: replaced demoSpecies with RulesetLoader |
+| 2026-12-19 | `ui/screens/BatchEvidenceScreen.kt` | TASK 2: replaced demoBatch with BatchManager |
+| 2026-12-19 | `ui/screens/MeasurementResultsScreen.kt` | TASK 2: real data from BatchManager |
+| 2026-12-19 | `ui/screens/MeasurementScreen.kt` | TASK 2: added species dropdown + classify + Add to Batch |
+| 2026-12-19 | `ui/screens/HomeScreen.kt` | TASK 2: updated demo card to reference DemoRuleset.DEMO_LABEL |
+| 2026-12-19 | `test/.../species/SpeciesClassifierTest.kt` | TASK 2: 15 unit tests (all pass) |
+| 2026-12-19 | `PROJECT_STATE.md` | TASK 2 checkpoint update |
 
 ## 10 · Commands and Tests Executed
 
 | Command / Action | Result |
 |---|---|
 | `gradlew assembleDebug` (JDK 21) | ✅ Success |
-| `gradlew testDebugUnitTest` | ✅ **37/37 pass** (12 calibration + 25 measurement) |
+| `gradlew testDebugUnitTest` | ✅ **53/53 pass** (1+12+25+15) |
 | `gradlew assembleDebugAndroidTest` | ✅ Success |
-| `adb install -r` (debug + androidTest APKs) | ✅ Success |
+| `adb install -r` (debug APK) | ✅ Success |
 | `am instrument -e package com.example.catchcheck.calibration` | ✅ **OK (5 tests)** |
 | `am start` (launch MainActivity) | ✅ No crash, no logcat errors |

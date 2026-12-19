@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import com.example.catchcheck.species.DemoRuleset
 import com.example.catchcheck.ui.theme.*
 
 @Composable
@@ -68,12 +69,12 @@ fun HomeScreen(
                 Spacer(modifier = Modifier.width(12.dp))
                 Column {
                     Text(
-                        text = "DEMO RULESET",
+                        text = DemoRuleset.DEMO_LABEL,
                         style = MaterialTheme.typography.labelLarge,
                         color = StatusBorderline
                     )
                     Text(
-                        text = "All MLS rules are TEST_ONLY.\nNot yet verified against official Gazette.",
+                        text = "4 species · v0.1.0 · ±0.5 cm margin.\nNot verified against official Gazette.",
                         style = MaterialTheme.typography.bodySmall,
                         color = OnSurfaceVariant
                     )

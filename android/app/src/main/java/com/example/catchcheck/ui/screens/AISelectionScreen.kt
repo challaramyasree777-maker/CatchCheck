@@ -3,40 +3,28 @@ package com.example.catchcheck.ui.screens
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.catchcheck.species.DemoRuleset
+import com.example.catchcheck.species.RulesetLoader
+import com.example.catchcheck.species.SpeciesRule
 import com.example.catchcheck.ui.theme.*
-
-data class FishSpecies(
-    val id: String,
-    val commonName: String,
-    val scientificName: String,
-    val mlsCm: Double,
-    val convention: String
-)
-
-private val demoSpecies = listOf(
-    FishSpecies("s01", "Indian Mackerel", "Rastrelliger kanagurta", 14.0, "Fork Length"),
-    FishSpecies("s02", "Sardine (Oil)", "Sardinella longiceps", 10.0, "Total Length"),
-    FishSpecies("s03", "Seer Fish", "Scomberomorus commerson", 30.0, "Fork Length"),
-    FishSpecies("s04", "Pearl Spot", "Etroplus suratensis", 12.0, "Total Length"),
-    FishSpecies("s05", "Threadfin Bream", "Nemipterus japonicus", 12.0, "Fork Length"),
-    FishSpecies("s06", "Grey Mullet", "Mugil cephalus", 20.0, "Total Length"),
-    FishSpecies("s07", "Barramundi", "Lates calcarifer", 25.0, "Total Length"),
-    FishSpecies("s08", "Trevally", "Caranx ignobilis", 22.0, "Fork Length"),
-)
 
 @Composable
 fun AISelectionScreen(
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    onSpeciesSelected: ((SpeciesRule) -> Unit)? = null,
 ) {
+    val context = LocalContext.current
+    val ruleset = remember { RulesetLoader.load(context) }
+
     var selectedSpeciesId by remember { mutableStateOf<String?>(null) }
 
     Column(
@@ -61,7 +49,7 @@ fun AISelectionScreen(
             )
         }
 
-        // TEST_ONLY warning
+        // DEMO ONLY warning
         Card(
             modifier = Modifier
                 .fillMaxWidth()
@@ -71,21 +59,27 @@ fun AISelectionScreen(
             ),
             shape = MaterialTheme.shapes.small
         ) {
-            Row(
-                modifier = Modifier.padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Info,
-                    contentDescription = null,
-                    tint = StatusBorderline,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
+            Column(Modifier.padding(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Default.Info,
+                        contentDescription = null,
+                        tint = StatusBorderline,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = DemoRuleset.DEMO_LABEL,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = StatusBorderline
+                    )
+                }
+                Spacer(Modifier.height(4.dp))
                 Text(
-                    text = "TEST_ONLY — MLS values are demo placeholders",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = StatusBorderline
+                    "Ruleset v${ruleset.version} · ${ruleset.species.size} species · " +
+                        "Margin ±${ruleset.defaultMarginCm} cm ${ruleset.marginLabel}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = OnSurfaceVariant,
                 )
             }
         }
@@ -98,11 +92,11 @@ fun AISelectionScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             contentPadding = PaddingValues(vertical = 12.dp)
         ) {
-            items(demoSpecies) { species ->
+            items(ruleset.species) { species ->
                 SpeciesCard(
                     species = species,
-                    isSelected = selectedSpeciesId == species.id,
-                    onClick = { selectedSpeciesId = species.id }
+                    isSelected = selectedSpeciesId == species.speciesId,
+                    onClick = { selectedSpeciesId = species.speciesId }
                 )
             }
         }
@@ -113,8 +107,11 @@ fun AISelectionScreen(
             color = SurfaceDark,
             tonalElevation = 4.dp
         ) {
+            val selected = ruleset.findById(selectedSpeciesId ?: "")
             Button(
-                onClick = { /* TODO: proceed with selected species */ },
+                onClick = {
+                    selected?.let { onSpeciesSelected?.invoke(it) }
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(20.dp)
@@ -124,7 +121,7 @@ fun AISelectionScreen(
                     containerColor = Teal500,
                     contentColor = Navy800
                 ),
-                enabled = selectedSpeciesId != null
+                enabled = selected != null
             ) {
                 Icon(
                     imageVector = Icons.Default.CheckCircle,
@@ -133,7 +130,7 @@ fun AISelectionScreen(
                 )
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(
-                    text = if (selectedSpeciesId != null) "Confirm Species" else "Select a Species",
+                    text = if (selected != null) "Select ${selected.commonName}" else "Select a Species",
                     style = MaterialTheme.typography.titleMedium
                 )
             }
@@ -143,7 +140,7 @@ fun AISelectionScreen(
 
 @Composable
 private fun SpeciesCard(
-    species: FishSpecies,
+    species: SpeciesRule,
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
@@ -154,11 +151,6 @@ private fun SpeciesCard(
             containerColor = if (isSelected) Teal500.copy(alpha = 0.15f) else SurfaceContainer
         ),
         shape = MaterialTheme.shapes.medium,
-        border = if (isSelected) {
-            CardDefaults.outlinedCardBorder().copy(
-                // Using a border approximation
-            )
-        } else null
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
@@ -172,18 +164,28 @@ private fun SpeciesCard(
             )
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = species.commonName,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = if (isSelected) Teal300 else OnSurface
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = species.commonName,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = if (isSelected) Teal300 else OnSurface
+                    )
+                    if (species.scientificNameStatus == "unverified") {
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            "(unverified)",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = StatusBorderline,
+                        )
+                    }
+                }
                 Text(
                     text = species.scientificName,
                     style = MaterialTheme.typography.bodySmall,
                     color = OnSurfaceVariant
                 )
                 Text(
-                    text = "${species.convention} · MLS: ${species.mlsCm} cm",
+                    text = "MLS: ${species.demoThresholdCm} cm · ${species.sourceStatus}",
                     style = MaterialTheme.typography.labelMedium,
                     color = OnSurfaceVariant.copy(alpha = 0.8f)
                 )

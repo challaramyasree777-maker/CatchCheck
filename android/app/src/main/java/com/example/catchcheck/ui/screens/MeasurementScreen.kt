@@ -29,8 +29,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Straighten
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
@@ -38,8 +40,10 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilterChip
@@ -72,6 +76,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import com.example.catchcheck.batch.BatchManager
+import com.example.catchcheck.batch.BatchRecord
 import com.example.catchcheck.calibration.ArUcoCalibrator
 import com.example.catchcheck.calibration.CalibrationOutput
 import com.example.catchcheck.calibration.CalibrationStatus
@@ -85,6 +91,10 @@ import com.example.catchcheck.measurement.computeLengthMm
 import com.example.catchcheck.measurement.createMeasurement
 import com.example.catchcheck.measurement.isCalibrationValidForMeasurement
 import com.example.catchcheck.measurement.mmToCm
+import com.example.catchcheck.species.DemoRuleset
+import com.example.catchcheck.species.RulesetLoader
+import com.example.catchcheck.species.ScreeningVerdict
+import com.example.catchcheck.species.classifyFish
 import com.example.catchcheck.ui.components.rememberGalleryImagePicker
 import com.example.catchcheck.ui.theme.MeasurementLabel
 import com.example.catchcheck.ui.theme.MeasurementValue
@@ -146,6 +156,12 @@ fun MeasurementScreen(onNavigateBack: () -> Unit) {
     var convention by remember { mutableStateOf(MeasurementConvention.DEFAULT) }
     var nosePx by remember { mutableStateOf<Offset?>(null) }  // in image-pixel coordinates
     var tailPx by remember { mutableStateOf<Offset?>(null) }
+
+    // ---- Species / batch state ----
+    var selectedSpeciesId by remember { mutableStateOf<String?>(null) }
+    var classificationVerdict by remember { mutableStateOf<ScreeningVerdict?>(null) }
+    var addedToBatch by remember { mutableStateOf(false) }
+    val ruleset = remember { RulesetLoader.load(context) }
 
     // ---- Display geometry ----
     var imageDisplaySize by remember { mutableStateOf(IntSize.Zero) }
@@ -562,6 +578,149 @@ fun MeasurementScreen(onNavigateBack: () -> Unit) {
                             Icon(Icons.Default.Straighten, null, Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
                             Text("Save Measurement", style = MaterialTheme.typography.labelLarge)
+                        }
+                    }
+
+                    // ---- Step 3 — Classify (species + screening) ----
+                    measurement?.let { m ->
+                        Spacer(Modifier.height(16.dp))
+                        HorizontalDivider(color = OnSurfaceVariant.copy(alpha = 0.2f))
+                        Spacer(Modifier.height(12.dp))
+                        Text("Step 3 — Classify", style = MaterialTheme.typography.titleMedium, color = OnSurface)
+
+                        Spacer(Modifier.height(8.dp))
+
+                        // Species dropdown
+                        var speciesExpanded by remember { mutableStateOf(false) }
+                        val selectedRule = ruleset.findById(selectedSpeciesId ?: "")
+                        Box {
+                            OutlinedButton(
+                                onClick = { speciesExpanded = true },
+                                modifier = Modifier.fillMaxWidth().height(48.dp),
+                                shape = MaterialTheme.shapes.medium,
+                            ) {
+                                Icon(Icons.Default.Science, null, Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    selectedRule?.commonName ?: "Select species",
+                                    style = MaterialTheme.typography.labelLarge,
+                                )
+                            }
+                            DropdownMenu(
+                                expanded = speciesExpanded,
+                                onDismissRequest = { speciesExpanded = false },
+                            ) {
+                                ruleset.species.forEach { sp ->
+                                    DropdownMenuItem(
+                                        text = {
+                                            Column {
+                                                Text(sp.commonName, style = MaterialTheme.typography.bodyMedium)
+                                                Text(
+                                                    "MLS ${sp.demoThresholdCm} cm · ${sp.sourceStatus}",
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = OnSurfaceVariant,
+                                                )
+                                            }
+                                        },
+                                        onClick = {
+                                            selectedSpeciesId = sp.speciesId
+                                            classificationVerdict = null
+                                            addedToBatch = false
+                                            speciesExpanded = false
+                                        },
+                                    )
+                                }
+                            }
+                        }
+
+                        // Margin display
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            "Margin: ±${ruleset.defaultMarginCm} cm — ${ruleset.marginLabel}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = StatusBorderline,
+                        )
+
+                        // Classify button
+                        if (selectedRule != null && !addedToBatch) {
+                            Spacer(Modifier.height(8.dp))
+                            Button(
+                                onClick = {
+                                    classificationVerdict = classifyFish(m.lengthCm, selectedRule, ruleset.defaultMarginCm)
+                                },
+                                modifier = Modifier.fillMaxWidth().height(44.dp),
+                                shape = MaterialTheme.shapes.medium,
+                                colors = ButtonDefaults.buttonColors(containerColor = Teal500, contentColor = Navy800),
+                            ) {
+                                Text("Classify", style = MaterialTheme.typography.labelLarge)
+                            }
+                        }
+
+                        // Classification result
+                        classificationVerdict?.let { verdict ->
+                            Spacer(Modifier.height(8.dp))
+                            val vColor = when (verdict) {
+                                ScreeningVerdict.BELOW -> StatusBelow
+                                ScreeningVerdict.ABOVE -> StatusCompliant
+                                ScreeningVerdict.REVIEW -> StatusBorderline
+                            }
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = CardDefaults.cardColors(containerColor = vColor.copy(alpha = 0.12f)),
+                                shape = MaterialTheme.shapes.medium,
+                            ) {
+                                Row(
+                                    Modifier.padding(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        "${verdict.iconLabel} ${verdict.label}",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = vColor,
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        "${"%.1f".format(m.lengthCm)} cm vs MLS ${selectedRule?.demoThresholdCm} cm",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = OnSurfaceVariant,
+                                    )
+                                }
+                            }
+
+                            // Add to batch
+                            if (!addedToBatch) {
+                                Spacer(Modifier.height(8.dp))
+                                OutlinedButton(
+                                    onClick = {
+                                        selectedRule?.let { rule ->
+                                            val record = BatchRecord(
+                                                measurement = m,
+                                                species = rule,
+                                                convention = convention,
+                                                verdict = verdict,
+                                                rulesetVersion = ruleset.version,
+                                                marginCm = ruleset.defaultMarginCm,
+                                            )
+                                            BatchManager.add(record)
+                                            addedToBatch = true
+                                        }
+                                    },
+                                    modifier = Modifier.fillMaxWidth().height(44.dp),
+                                    shape = MaterialTheme.shapes.medium,
+                                ) {
+                                    Icon(Icons.Default.Inventory2, null, Modifier.size(18.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("Add to Batch", style = MaterialTheme.typography.labelLarge)
+                                }
+                            } else {
+                                Spacer(Modifier.height(8.dp))
+                                Text(
+                                    "Added to batch  ·  ${BatchManager.size} fish in batch",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = StatusCompliant,
+                                )
+                            }
                         }
                     }
                 }

@@ -2,45 +2,28 @@ package com.example.catchcheck.ui.screens
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.catchcheck.batch.BatchManager
+import com.example.catchcheck.batch.BatchRecord
+import com.example.catchcheck.species.DemoRuleset
+import com.example.catchcheck.species.ScreeningVerdict
 import com.example.catchcheck.ui.theme.*
-
-data class BatchFish(
-    val id: Int,
-    val species: String,
-    val length: String,
-    val status: ScreeningStatus
-)
-
-enum class ScreeningStatus(val label: String) {
-    COMPLIANT("Compliant"),
-    BELOW_SIZE("Below MLS"),
-    BORDERLINE("Borderline"),
-    UNMEASURED("Unmeasured")
-}
-
-private val demoBatch = listOf(
-    BatchFish(1, "Indian Mackerel", "16.2 cm", ScreeningStatus.COMPLIANT),
-    BatchFish(2, "Sardine (Oil)", "9.3 cm", ScreeningStatus.BELOW_SIZE),
-    BatchFish(3, "Seer Fish", "29.8 cm", ScreeningStatus.BORDERLINE),
-    BatchFish(4, "Indian Mackerel", "15.1 cm", ScreeningStatus.COMPLIANT),
-    BatchFish(5, "Sardine (Oil)", "11.0 cm", ScreeningStatus.COMPLIANT),
-    BatchFish(6, "Pearl Spot", "12.5 cm", ScreeningStatus.BORDERLINE),
-)
 
 @Composable
 fun BatchEvidenceScreen(
     onNavigateBack: () -> Unit
 ) {
+    val records by BatchManager.records.collectAsState()
+
     Column(modifier = Modifier.fillMaxSize()) {
         // Header
         Row(
@@ -61,148 +44,165 @@ fun BatchEvidenceScreen(
             )
         }
 
+        // DEMO RULESET warning
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 6.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = StatusBorderline.copy(alpha = 0.12f)
+            ),
+            shape = MaterialTheme.shapes.small
+        ) {
+            Row(
+                modifier = Modifier.padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Warning,
+                    contentDescription = null,
+                    tint = StatusBorderline,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = DemoRuleset.DEMO_LABEL,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = StatusBorderline,
+                )
+            }
+        }
+
         // Batch summary cards
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp),
+                .padding(horizontal = 20.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             SummaryChip(
                 label = "Total",
-                count = demoBatch.size,
+                count = records.size,
                 color = OnSurfaceVariant,
                 modifier = Modifier.weight(1f)
             )
             SummaryChip(
-                label = "Compliant",
-                count = demoBatch.count { it.status == ScreeningStatus.COMPLIANT },
+                label = "Above",
+                count = records.count { it.verdict == ScreeningVerdict.ABOVE },
                 color = StatusCompliant,
                 modifier = Modifier.weight(1f)
             )
             SummaryChip(
                 label = "Below",
-                count = demoBatch.count { it.status == ScreeningStatus.BELOW_SIZE },
+                count = records.count { it.verdict == ScreeningVerdict.BELOW },
                 color = StatusBelow,
                 modifier = Modifier.weight(1f)
             )
             SummaryChip(
-                label = "Border",
-                count = demoBatch.count { it.status == ScreeningStatus.BORDERLINE },
+                label = "Review",
+                count = records.count { it.verdict == ScreeningVerdict.REVIEW },
                 color = StatusBorderline,
                 modifier = Modifier.weight(1f)
             )
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
-
         // Batch list
-        LazyColumn(
-            modifier = Modifier
-                .weight(1f)
-                .padding(horizontal = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-            contentPadding = PaddingValues(vertical = 8.dp)
-        ) {
-            item {
-                Text(
-                    text = "BATCH OBSERVATIONS",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = OnSurfaceVariant,
-                    modifier = Modifier.padding(bottom = 4.dp)
-                )
+        if (records.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(20.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(
+                        imageVector = Icons.Default.Inbox,
+                        contentDescription = null,
+                        tint = OnSurfaceVariant,
+                        modifier = Modifier.size(48.dp)
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "No fish in this batch",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = OnSurfaceVariant,
+                    )
+                    Text(
+                        "Measure and classify a fish to add it here.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = OnSurfaceVariant.copy(alpha = 0.7f),
+                    )
+                }
             }
-            items(demoBatch) { fish ->
-                BatchFishRow(fish = fish)
+        } else {
+            LazyColumn(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                contentPadding = PaddingValues(vertical = 8.dp)
+            ) {
+                item {
+                    Text(
+                        text = "BATCH OBSERVATIONS",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = OnSurfaceVariant,
+                        modifier = Modifier.padding(bottom = 4.dp)
+                    )
+                }
+                itemsIndexed(records) { index, record ->
+                    BatchFishRow(record = record, index = index)
+                }
             }
         }
 
-        // Evidence signing section
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            color = SurfaceDark,
-            tonalElevation = 4.dp
-        ) {
-            Column(modifier = Modifier.padding(20.dp)) {
-                Text(
-                    text = "EVIDENCE",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = OnSurfaceVariant,
-                    modifier = Modifier.padding(bottom = 12.dp)
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Button(
-                        onClick = { /* TODO: sign evidence */ },
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(56.dp),
-                        shape = MaterialTheme.shapes.large,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Teal500,
-                            contentColor = Navy800
-                        )
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Lock,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "Sign",
-                            style = MaterialTheme.typography.labelLarge
-                        )
-                    }
-
+        // Clear batch button
+        if (records.isNotEmpty()) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = SurfaceDark,
+                tonalElevation = 4.dp
+            ) {
+                Column(modifier = Modifier.padding(20.dp)) {
                     OutlinedButton(
-                        onClick = { /* TODO: export QR */ },
+                        onClick = { BatchManager.clear() },
                         modifier = Modifier
-                            .weight(1f)
-                            .height(56.dp),
-                        shape = MaterialTheme.shapes.large
+                            .fillMaxWidth()
+                            .height(48.dp),
+                        shape = MaterialTheme.shapes.medium,
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.QrCode,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "Export QR",
-                            style = MaterialTheme.typography.labelLarge
-                        )
+                        Icon(Icons.Default.Delete, null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Clear Batch", style = MaterialTheme.typography.labelLarge)
                     }
-                }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(Modifier.height(12.dp))
 
-                // Ruleset reference
-                Card(
-                    colors = CardDefaults.cardColors(
-                        containerColor = StatusBorderline.copy(alpha = 0.08f)
-                    ),
-                    shape = MaterialTheme.shapes.small
-                ) {
-                    Row(
-                        modifier = Modifier.padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                    // Ruleset reference
+                    Card(
+                        colors = CardDefaults.cardColors(
+                            containerColor = StatusBorderline.copy(alpha = 0.08f)
+                        ),
+                        shape = MaterialTheme.shapes.small
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.VerifiedUser,
-                            contentDescription = null,
-                            tint = StatusBorderline,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "Demo Ruleset v0.1 · P-256 ECDSA · Offline-capable",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = OnSurfaceVariant
-                        )
+                        Row(
+                            modifier = Modifier.padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.VerifiedUser,
+                                contentDescription = null,
+                                tint = StatusBorderline,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = DemoRuleset.DEMO_LABEL,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = OnSurfaceVariant
+                            )
+                        }
                     }
                 }
             }
@@ -245,7 +245,18 @@ private fun SummaryChip(
 }
 
 @Composable
-private fun BatchFishRow(fish: BatchFish) {
+private fun BatchFishRow(record: BatchRecord, index: Int) {
+    val verdictColor = when (record.verdict) {
+        ScreeningVerdict.ABOVE -> StatusCompliant
+        ScreeningVerdict.BELOW -> StatusBelow
+        ScreeningVerdict.REVIEW -> StatusBorderline
+    }
+    val icon = when (record.verdict) {
+        ScreeningVerdict.ABOVE -> "⬆"
+        ScreeningVerdict.BELOW -> "⬇"
+        ScreeningVerdict.REVIEW -> "⚠"
+    }
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = SurfaceContainer),
@@ -256,42 +267,51 @@ private fun BatchFishRow(fish: BatchFish) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Status indicator
-            val statusColor = when (fish.status) {
-                ScreeningStatus.COMPLIANT -> StatusCompliant
-                ScreeningStatus.BELOW_SIZE -> StatusBelow
-                ScreeningStatus.BORDERLINE -> StatusBorderline
-                ScreeningStatus.UNMEASURED -> OnSurfaceVariant
-            }
-            Box(
-                modifier = Modifier
-                    .size(10.dp)
-                    .padding(0.dp)
-            ) {
-                Surface(
-                    modifier = Modifier.size(10.dp),
-                    shape = MaterialTheme.shapes.extraSmall,
-                    color = statusColor
-                ) {}
-            }
+            Surface(
+                modifier = Modifier.size(10.dp),
+                shape = MaterialTheme.shapes.extraSmall,
+                color = verdictColor
+            ) {}
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = fish.species,
+                    text = record.commonName,
                     style = MaterialTheme.typography.bodyMedium,
                     color = OnSurface
                 )
+                Row {
+                    Text(
+                        text = "#${index + 1} · ${"%.1f".format(record.lengthCm)} cm",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = OnSurfaceVariant
+                    )
+                    if (record.species.scientificNameStatus == "unverified") {
+                        Text(
+                            text = " (sci. name unverified)",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = StatusBorderline,
+                        )
+                    }
+                }
                 Text(
-                    text = "#${fish.id} · ${fish.length}",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = OnSurfaceVariant
+                    text = record.convention.displayName,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = OnSurfaceVariant.copy(alpha = 0.7f),
                 )
             }
-            Text(
-                text = fish.status.label,
-                style = MaterialTheme.typography.labelMedium,
-                color = statusColor,
-                fontWeight = FontWeight.SemiBold
-            )
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    text = "$icon ${record.verdict.label}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = verdictColor,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    text = "MLS ${record.species.demoThresholdCm} cm",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = OnSurfaceVariant.copy(alpha = 0.7f),
+                )
+            }
         }
     }
 }

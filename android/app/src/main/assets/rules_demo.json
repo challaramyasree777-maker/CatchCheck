@@ -1,0 +1,44 @@
+{
+  "rulesetVersion": "0.1.0",
+  "rulesetStatus": "DEMO ONLY",
+  "defaultMarginCm": 0.5,
+  "marginLabel": "PROVISIONAL, NOT VALIDATED",
+  "species": [
+    {
+      "speciesId": "sp-oil-sardine-001",
+      "commonName": "Oil Sardine",
+      "scientificName": "Sardinella longiceps",
+      "scientificNameStatus": "unverified",
+      "demoThresholdCm": 10.0,
+      "measurementConvention": "straight-total",
+      "sourceStatus": "DEMO ONLY — NOT A GAZETTE NOTIFICATION"
+    },
+    {
+      "speciesId": "sp-indian-mackerel-001",
+      "commonName": "Indian Mackerel",
+      "scientificName": "Rastrelliger kanagurta",
+      "scientificNameStatus": "unverified",
+      "demoThresholdCm": 14.0,
+      "measurementConvention": "fork-length",
+      "sourceStatus": "DEMO ONLY — NOT A GAZETTE NOTIFICATION"
+    },
+    {
+      "speciesId": "sp-red-threadfin-bream-001",
+      "commonName": "Red Threadfin Bream",
+      "scientificName": "Nemipterus furcosus",
+      "scientificNameStatus": "unverified",
+      "demoThresholdCm": 10.0,
+      "measurementConvention": "fork-length",
+      "sourceStatus": "DEMO ONLY — NOT A GAZETTE NOTIFICATION"
+    },
+    {
+      "speciesId": "sp-yellow-threadfin-bream-001",
+      "commonName": "Yellow Threadfin Bream",
+      "scientificName": "Nemipterus japonicus",
+      "scientificNameStatus": "unverified",
+      "demoThresholdCm": 12.0,
+      "measurementConvention": "fork-length",
+      "sourceStatus": "DEMO ONLY — NOT A GAZETTE NOTIFICATION"
+    }
+  ]
+}
