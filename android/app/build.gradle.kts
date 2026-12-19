@@ -9,6 +9,12 @@ android {
         version = release(37)
     }
 
+    // The MediaPipe .task model is mmap'd and must not be compressed inside the APK.
+    // (In AGP 9 this block lives inside `android`, via CommonExtension.androidResources.)
+    androidResources {
+        noCompress += "task"
+    }
+
     defaultConfig {
         applicationId = "com.example.catchcheck"
         minSdk = 28
@@ -47,6 +53,8 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.compose.material.icons.extended)
+    // MediaPipe interactive segmentation (MagicTouch) — pinned stable version
+    implementation(libs.mediapipe.tasks.vision)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)

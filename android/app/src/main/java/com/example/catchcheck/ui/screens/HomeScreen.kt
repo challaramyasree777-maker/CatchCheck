@@ -20,7 +20,8 @@ fun HomeScreen(
     onNavigateToCapture: () -> Unit,
     onNavigateToAISelection: () -> Unit,
     onNavigateToMeasurementResults: () -> Unit,
-    onNavigateToBatchEvidence: () -> Unit
+    onNavigateToBatchEvidence: () -> Unit,
+    onNavigateToAISmokeTest: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -140,6 +141,28 @@ fun HomeScreen(
                 icon = Icons.Default.Inventory2,
                 onClick = onNavigateToBatchEvidence,
                 modifier = Modifier.weight(1f)
+            )
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // TEMPORARY: AI smoke-test entry point (MediaPipe MagicTouch). Remove later.
+        OutlinedButton(
+            onClick = onNavigateToAISmokeTest,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp),
+            shape = MaterialTheme.shapes.medium
+        ) {
+            Icon(
+                imageVector = Icons.Default.AutoAwesome,
+                contentDescription = null,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = "AI Smoke Test (temporary)",
+                style = MaterialTheme.typography.labelLarge
             )
         }
 
