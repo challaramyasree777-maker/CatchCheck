@@ -1,0 +1,5 @@
+# All generated content is ignored — keep only the README
+*.png
+*_truth.json
+calibration/
+detection/

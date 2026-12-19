@@ -1,7 +1,7 @@
 # CatchCheck — Project State
 
 > **Last updated:** 2026-12-19
-> **Current phase:** Step 0 (reference mat generation) + Step 1.5 (MediaPipe MagicTouch smoke test verified on device). Reference mat PDFs are generated and committed; they are the calibration target that Step 2 (CameraX capture + ArUco detection) will use.
+> **Current phase:** Step 0 (reference mat generation) + Step 0.5 (synthetic test images) + Step 1.5 (MediaPipe MagicTouch smoke test verified on device). Reference mat PDFs are generated and committed; synthetic test images with exact ground truth are ready for CV pipeline testing.
 
 ## 01 · Repository Structure
 
@@ -15,12 +15,24 @@ CatchCheck/
 │   └── catchcheck-banner.svg
 ├── tools/
 │   ├── make_mat.py                        # Reference mat PDF generator
-│   └── mats/
-│       ├── README.md                      # Printing instructions + marker coordinates
-│       ├── CatchCheck_Mat_A3_DarkNavy.pdf
-│       ├── CatchCheck_Mat_A3_LightGrey.pdf
-│       ├── CatchCheck_Mat_A4_DarkNavy.pdf
-│       └── CatchCheck_Mat_A4_LightGrey.pdf
+│   ├── make_test_images.py                # Synthetic test image generator (NEW)
+│   ├── mats/
+│   │   ├── README.md                      # Printing instructions + marker coordinates
+│   │   ├── CatchCheck_Mat_A3_DarkNavy.pdf
+│   │   ├── CatchCheck_Mat_A3_LightGrey.pdf
+│   │   ├── CatchCheck_Mat_A4_DarkNavy.pdf
+│   │   └── CatchCheck_Mat_A4_LightGrey.pdf
+│   └── test_images/
+│       ├── README.md                      # Usage instructions for synthetic test images
+│       ├── .gitignore                     # Excludes generated PNGs and JSONs
+│       ├── calibration/                   # Full-scene synthetic calibration images (git-ignored)
+│       │   ├── test_000.png
+│       │   ├── test_000_truth.json
+│       │   └── ...
+│       └── detection/                     # Marker-only detection test images (git-ignored)
+│           ├── detect_000.png
+│           ├── detect_000_truth.json
+│           └── ...
 ├── docs/
 │   ├── README.md
 │   ├── ARCHITECTURE.md
@@ -97,6 +109,18 @@ CatchCheck/
 | 0f | Printing instructions | Done | README: Print at 100%, don't scale, verify with cal bar and ruler |
 | 0g | 10 mm white quiet zone around every marker | Done | White rectangle drawn behind each marker; improves ArUco detection margin |
 
+**Step 0.5 — synthetic test image generator (script-verified):**
+
+| # | Feature | Status | Notes |
+|---|---|---|---|
+| 0h | Synthetic calibration test images | Done | `tools/make_test_images.py` — generates full-scene images with markers, perspective, fish silhouettes |
+| 0i | Ground-truth sidecar data | Done | Every image ships with `_truth.json`: exact homography, marker corners (world + image px), fish endpoints |
+| 0j | Fish silhouette rendering | Done | Parametric fish shape (ellipse body + tail/fin triangles), known physical length, endpoint dots |
+| 0k | Perspective + rotation + blur + noise | Done | Configurable ranges; homography computed from exact source/destination corner correspondences |
+| 0l | Low-realism detection-only set | Done | Marker-only images on plain background; wider perspective/rotation ranges; no fish/blur/noise |
+| 0m | Matched marker layout to make_mat.py | Done | Same A4/A3 mat definitions, same DICT_4X4_50 IDs 0-3, same 10 mm quiet zone |
+| 0n | Git-ignore for generated images | Done | Nested `.gitignore` in `tools/test_images/` excludes all PNGs and JSONs; README committed
+
 **Step 1.5 — temporary MediaPipe MagicTouch smoke test:**
 
 | # | Feature | Status | Notes |
@@ -146,6 +170,19 @@ CatchCheck/
 - ArUco detection verified on all four rasterized PDFs (all IDs 0-3 detected)
 - **NOT tested:** the actual print output (requires a physical printer and ruler)
 
+**Synthetic test image generator (`tools/make_test_images.py`), verified 2026-12-19:**
+
+- 12 images generated (6 calibration + 6 detection) with `--count 6 --seed 42`
+- Calibration set: 1920×1080 PNGs (3-5 MB each), all 4 markers visible in every image
+- Detection set: 1920×1080 PNGs (45-63 KB each), all 4 markers visible in every image
+- Fish silhouettes drawn with random lengths (69-128 mm), colours, positions, and orientations
+- Endpoint dots (nose tip + tail fork centre) drawn and recorded in truth data
+- Homography verified: transforming world points through H yields matching image coordinates
+- `--list` flag works: prints a summary of all existing images with transform parameters
+- Truth JSON includes: homography matrix, marker corners (world mm + world px + image px), fish endpoints, transform params
+- README documents usage, JSON schema, and re-generation instructions
+- Generated PNGs and JSONs are git-ignored via nested `.gitignore`; only the script, README, and `.gitignore` are tracked
+
 **Build-level, machine-verified on 2026-12-19:**
 
 ### Confirmed working (built and packaged)
@@ -171,6 +208,7 @@ CatchCheck/
 | Item | Status |
 |---|---|
 | Reference mat PDF generation | ✅ Success (2026-12-19) — 4 PDFs + README, all MediaBox-verified |
+| Synthetic test image generation | ✅ Success (2026-12-19) — 12 images + 12 truth files + README, homography verified |
 | Gradle build (`assembleDebug`) | ✅ Success (2026-12-19, with MediaPipe 1.4.0) |
 | `testDebugUnitTest` | ✅ Passed (template `ExampleUnitTest`) |
 | Model SHA-256 | ✅ `38431bc66b883404e8397f74c3579404315b9b52b04a46c6346fe906a7309b03` (matches required value exactly) |
@@ -186,7 +224,7 @@ CatchCheck/
 
 ## 06 · Current Errors
 
-**No build errors.** Compile, package, and unit tests all green. Reference mat generator runs cleanly. Remaining Kotlin warnings are pre-existing `Icons.Default.ArrowBack` deprecations (same pattern as the other screens).
+**No build errors.** Compile, package, and unit tests all green. Reference mat generator and test image generator run cleanly. Remaining Kotlin warnings are pre-existing `Icons.Default.ArrowBack` deprecations (same pattern as the other screens).
 
 **Fixed this session:** `MagicTouchSegmenter.setInputImage()` was recycling the display bitmap when the input config was ARGB_8888 — MediaPipe's `BitmapImageBuilder` took the original reference and recycled it internally on close. Fixed by always copying the bitmap before passing to the segmenter (`bitmap.copy(ARGB_8888, false)`), then recycling the copy after use.
 
@@ -218,7 +256,9 @@ CatchCheck/
 
 **Reference mat PDFs are generated and committed.** Four A3/A4 mats with ArUco markers at known coordinates are ready in `tools/mats/`.
 
-Next: return to the planned build sequence — **Step 2: CameraX capture + ArUco marker detection** (SPEC §07 items 1-2). The reference mat PDFs must first be printed and physically verified with a ruler before they can be used as the calibration target for the Android CV pipeline.
+**Synthetic test images are generated.** Six calibration images (full scene with fish) and six detection-only images (markers only) with exact ground-truth sidecars are in `tools/test_images/`. These are git-ignored but can be regenerated with `python tools/make_test_images.py`. They provide deterministic test inputs for the ArUco detection + homography pipeline before real camera integration.
+
+Next: return to the planned build sequence — **Step 2: CameraX capture + ArUco marker detection** (SPEC §07 items 1-2). The reference mat PDFs must first be printed and physically verified with a ruler before they can be used as the calibration target for the Android CV pipeline. The synthetic test images can be used immediately to develop and unit-test the ArUco detection and homography recovery code.
 
 **Smoke-test screen remains verified working on device.** The MagicTouch model loads, tap-to-segment produces a mask (1024×1024, foreground ~15%, inference ~4383 ms), and the bitmap-recycle crash is fixed. The temporary smoke-test screen and Home button can be removed or retired once the production capture flow is ready.
 
@@ -235,6 +275,7 @@ Next: return to the planned build sequence — **Step 2: CameraX capture + ArUco
 | 2026-12-19 | PROJECT_STATE.md | Updated with build/test status and phone-verification checklist |
 | 2026-12-19 | `ml/MagicTouchSegmenter.kt` | Bugfix: always copy input bitmap so MediaPipe cannot recycle the display bitmap |
 | 2026-12-19 | `tools/make_mat.py`, `tools/mats/` (5 files) | Reference mat PDF generator: 4 ArUco mats (A3/A4 × dark-navy/light-grey) + README |
+| 2026-12-19 | `tools/make_test_images.py`, `tools/test_images/` (3 tracked files) | Synthetic test image generator: calibration + detection sets with ground-truth sidecars |
 
 ## 10 · Commands and Tests Executed
 
@@ -252,3 +293,6 @@ Next: return to the planned build sequence — **Step 2: CameraX capture + ArUco
 | 2026-12-19 | `python tools/make_mat.py` | Generated 4 PDFs + README; all valid, MediaBox-verified (A3: 420.0×297.0 mm, A4: 297.0×210.0 mm) |
 | 2026-12-19 | PDF validation: `MediaBox` regex check | A3: 1190.6×841.9 pt = 420.0×297.0 mm ; A4: 841.9×595.3 pt = 297.0×210.0 mm |
 | 2026-12-19 | PDF validation: embedded image check | Each PDF contains 4 image streams; marker PNGs verified (280k-290k black pixels each) |
+| 2026-12-19 | `python tools/make_test_images.py --count 6 --seed 42` | Generated 6 calibration + 6 detection images with truth sidecars; all markers visible |
+| 2026-12-19 | `python tools/make_test_images.py --list` | Listed all 12 generated images with transform parameters and fish lengths |
+| 2026-12-19 | Homography verification (manual) | Transformed marker world-pixel corner through H; resulting image-pixel coordinates match truth data |
