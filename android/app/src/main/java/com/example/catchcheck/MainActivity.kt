@@ -119,7 +119,8 @@ fun CatchCheckApp() {
             }
             composable(Screen.Capture.route) {
                 CaptureScreen(
-                    onNavigateBack = { navController.popBackStack() }
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToMeasurement = { navController.navigate(MEASUREMENT_ROUTE) }
                 )
             }
             composable(Screen.AISelection.route) {
