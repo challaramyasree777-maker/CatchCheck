@@ -1,15 +1,17 @@
 # CatchCheck — Project State
 
 > **Last updated:** 2026-12-20
-> **Current phase:** TASK 5 (Signed evidence + QR) — **complete**. 113/113 unit tests, 6/6 instrumented, build green. Next: **TASK 6 — Submission prep**.
+> **Current phase:** TASK 6 (Submission prep) — **complete**. All 6 tasks done, pushed.
 
 ## RESUME HERE
 
-Tasks 1–5 are done and pushed:
+All six tasks are done and pushed:
 - 113 unit tests pass, 6 instrumented tests pass on device
-- Interactive phone use (camera capture UX, AI-assisted measurement full flow) not yet verified by user
+- Interactive phone use (camera capture UX, AI-assisted measurement full flow, evidence signing UX) not yet verified by user
 - No real-fish tape-measure validation has been done
 - Build green: `assembleDebug` succeeds, `testDebugUnitTest` passes
+- APK: `android\app\build\outputs\apk\debug\app-debug.apk` (294.1 MB)
+- README.md updated with IMPLEMENTED features only, architecture, setup, build steps, known limitations, attributions
 
 ### Tasks fully done and tested
 - **Step 0:** Reference mat PDFs (4 variants, 10 mm quiet zones)
@@ -21,6 +23,7 @@ Tasks 1–5 are done and pushed:
 - **TASK 3:** Camera capture (TakePicture + FileProvider) — build green, installed
 - **TASK 4:** AI-assisted measurement (MagicTouch + contour analysis) — 17 MaskEditor + 14 ContourAnalyzer = 31 unit tests, build green, installed
 - **TASK 5:** Signed evidence + QR — 29 new unit tests (EvidenceVerifierTest), build green
+- **TASK 6:** Submission prep — README.md updated, APK assembled, committed and pushed
 
 ### Tasks done but untested on the phone
 - TASK 3 camera capture interactive UX (needs real photo to test pipeline)
@@ -31,7 +34,7 @@ Tasks 1–5 are done and pushed:
 - None
 
 ### Exact next step
-**TASK 6:** Submission prep. Update README.md, assemble APK, review git status, commit and push.
+Interactive phone verification by user. Then real-fish tape-measure validation.
 
 ---
 
