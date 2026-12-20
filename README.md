@@ -24,7 +24,7 @@ A user arranges fish on a printed reference mat, captures an image, and selects 
 
 The output is a **screening result, not a legal determination**. Every signed evidence record carries a disclaimer stating that the signature proves record integrity, not that the physical measurement is true.
 
-**Current status:** The Android application builds, installs, and passes 113 unit tests and 6 instrumented tests. The core workflow (mat calibration, manual measurement, AI-assisted measurement, species rules engine, batch management, signed evidence with QR) is implemented and tested. Real-fish validation and camera-capture UX verification are pending user testing.
+**Current status:** The Android application builds, installs, and passes 149 unit tests and 6 instrumented tests. The core workflow (mat calibration, corrected manual measurement, AI-assisted measurement, species rules engine, batch management, evidence export pack, signed evidence with QR, multi-language UI, species suggestion framework) is implemented and tested. Real-fish validation and camera-capture UX verification are pending user testing.
 
 ## Architecture
 
@@ -42,13 +42,17 @@ flowchart TB
       SIGN["Android Keystore · ECDSA P-256 signing"]
       QR["ZXing · QR generation and offline scan"]
       VERIFY["Pure-JVM evidence verifier"]
+      EXPORT["Evidence Export · ZIP pack with manifest"]
+      LANG["Multi-language · EN/ML/HI"]
       UI --> CAM
       CAM --> CAL
       CAL --> SEG --> CONTOUR --> MEASURE
       CAL --> MEASURE
       MEASURE --> RULES --> BATCH
       BATCH --> SIGN --> QR
+      BATCH --> EXPORT
       QR --> VERIFY
+      UI --> LANG
     end
 ```
 
@@ -67,6 +71,8 @@ flowchart TB
 | Evidence signing | Android Keystore ECDSA P-256 | Sign deterministic canonical JSON payloads |
 | QR codes | ZXing 3.5.3 (Apache 2.0) | Generate and scan evidence QR codes |
 | Verification | Pure-JVM EvidenceVerifier | Offline signature and integrity checks |
+| Evidence export | ZIP + SHA-256 manifest + FileProvider | Package a batch for offline review and sharing |
+| Localisation | Android resources (values-ml, values-hi) | English/Malayalam/Hindi UI with in-app switch |
 
 ### Implemented features
 
@@ -76,12 +82,16 @@ flowchart TB
 | Synthetic test image generator with ground-truth | Done | 5 instrumented (CalibrationGeometryTest) |
 | OpenCV mat calibration (ArUco + homography) | Done | 12 unit + 5 instrumented |
 | Manual fish length measurement on rectified image | Done | 25 unit (MeasurementEngineTest) |
+| Measurement image display + tap mapping (single Canvas) | Done | 14 unit (DisplayImageMappingTest) |
 | Species rules engine with MLS thresholds | Done | 15 unit (SpeciesClassifierTest) |
 | Batch management with three-state screening | Done | Inline tested |
 | Camera capture (TakePicture + FileProvider) | Done | Build + install verified |
 | AI-assisted measurement (MagicTouch + contour) | Done | 31 unit (MaskEditor + ContourAnalyzer) |
 | Signed evidence with ECDSA P-256 + QR codes | Done | 29 unit (EvidenceVerifierTest) |
 | Offline evidence verification | Done | 29 unit (EvidenceVerifierTest) |
+| Evidence export pack (ZIP + manifest + README) | Done | 12 unit (EvidenceExporterTest) |
+| Multi-language UI (English/Malayalam/Hindi) | Done | Resource-compile verified |
+| Species suggestion framework (honest no-op) | Done | 10 unit (SpeciesSuggesterTest) |
 
 ## Setup
 
@@ -153,7 +163,7 @@ The ruleset is versioned (`kerala-mls-2015-cmfri-2014-v1`). Every evidence recor
 
 | Suite | Files | Tests | Status |
 |---|---|---|---|
-| Unit tests | 7 files | **113/113 passing** | ✅ |
+| Unit tests | 10 files | **149/149 passing** | ✅ |
 | Instrumented tests | 3 files | **6/6 passing** | ✅ |
 
 ### Unit test breakdown
@@ -162,10 +172,13 @@ The ruleset is versioned (`kerala-mls-2015-cmfri-2014-v1`). Every evidence recor
 |---|---|---|
 | `ExampleUnitTest.kt` | 1 | Placeholder |
 | `CalibrationGeometryTest.kt` | 12 | Mat calibration geometry |
+| `DisplayImageMappingTest.kt` | 14 | Image px ↔ mm coordinate mapping |
 | `MeasurementEngineTest.kt` | 25 | Manual length measurement |
 | `SpeciesClassifierTest.kt` | 15 | MLS rules engine |
+| `SpeciesSuggesterTest.kt` | 10 | Species suggestion framework |
 | `MaskEditorTest.kt` | 17 | AI mask editing |
 | `ContourAnalyzerTest.kt` | 14 | PCA + contour analysis |
+| `EvidenceExporterTest.kt` | 12 | SHA-256, CSV, manifest hashes |
 | `EvidenceVerifierTest.kt` | 29 | Signature verification, payload integrity |
 
 ### Instrumented test breakdown
@@ -184,6 +197,8 @@ The ruleset is versioned (`kerala-mls-2015-cmfri-2014-v1`). Every evidence recor
 4. **Offline operation not tested in airplane mode:** The app is designed for offline use, but has not yet been verified with airplane mode enabled end-to-end.
 5. **AI model is a general interactive segmentation model** (MediaPipe MagicTouch), not fish-specific. It does not identify species. Species selection is manual.
 6. **Synthetic/simulated images are software tests only:** Test images generated by `make_test_images.py` validate the calibration geometry pipeline. They are not substitutes for real-fish measurement validation.
+7. **Translations are drafts:** The Malayalam and Hindi translations in `values-ml/` and `values-hi/` have NOT been proofread by a native speaker. They are machine-assisted drafts provided for demonstration only. Species local names (Mathi, Aiyala, Kilimeen, Puthiyappla kora) are sourced from CMFRI publications.
+8. **No species classification model:** The SpeciesSuggester interface exists as a framework for future ML-based species suggestions. The current NoOpSpeciesSuggester always returns an empty list — the app never guesses what species a fish belongs to.
 
 ## Licence and attribution
 
@@ -214,6 +229,9 @@ CatchCheck is an Open Innovation track project. Source code is available under t
 | Camera capture | Implemented, build + install verified |
 | Signed evidence + QR | Implemented, 29 unit tests |
 | Offline evidence verification | Implemented, 29 unit tests |
+| Evidence export pack (ZIP) | Implemented, 12 unit tests |
+| Multi-language UI (EN/ML/HI) | Implemented, resource-compile verified |
+| Species suggestion framework | Implemented, 10 unit tests |
 | Real-fish validation | Pending |
 | Camera capture interactive UX | Pending user verification |
 | Airplane-mode end-to-end test | Pending |

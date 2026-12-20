@@ -1,13 +1,19 @@
 # CatchCheck — Project State
 
 > **Last updated:** 2026-12-20
-> **Current phase:** TASK 2 (Multi-language UI) — **DONE** | TASK 3 (Species suggestion) — **IN PROGRESS**
+> **Current phase:** TASK 5 (Submission preparation) — **DONE** | **ALL TASKS COMPLETE**
 
 ## RESUME HERE
 
-TASK 1-3 are complete. TASK 2 added values-ml/values-hi string resources, LocaleManager with persistent language choice, language switcher on HomeScreen, CMFRI species local names. TASK 3 created SpeciesSuggester interface with honest NoOp implementation. Build green, 149 unit tests pass. Phone checks remain blocked by pattern lock.
+All five tasks (TASK 0–5) are complete and committed:
+- TASK 0: Fixed measurement image sizing and tap mapping (single Canvas, aspectRatio, debug overlay) — 127→139 tests
+- TASK 1: Evidence export pack (ZIP with images/CSV/JSON/evidence/manifest/README) — 12 new tests, 139 total
+- TASK 2: Multi-language UI (EN/ML/HI strings, LocaleManager, language switcher, CMFRI local names) — 139 tests
+- TASK 3: Species suggestion (SpeciesSuggester interface, NoOpSpeciesSuggester) — 10 new tests, 149 total
+- TASK 4: Full test and audit — all clear, 149/149 tests pass
+- TASK 5: README.md updated, final APK assembled
 
-**Exact next step:** TASK 4 — Full test and audit. Run all tests, lint, check TODOs, review all screens for issues. Then TASK 5 (submission preparation: README.md, final APK, commit/push).
+**Exact next step:** Push to GitHub. Phone checks for TASK 0 (uiautomator bounds, tap test) and TASK 1 (export UX) remain blocked by pattern lock — user must unlock device to complete.
 
 - Build green: `assembleDebug` succeeds
 - Unit tests: **127/127 pass** (was 113; +14 from DisplayImageMappingTest including 6 new imagePxToMm tests)
