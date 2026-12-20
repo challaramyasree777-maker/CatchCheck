@@ -108,7 +108,7 @@ class ArUcoCalibrator {
                         profile.calibrationId, profile.matSize,
                         CalibrationStatus.MISSING_MARKERS,
                         "Missing marker(s): ${missing.joinToString(", ")}. " +
-                            "All of 0, 1, 2, 3 are required — please retake.",
+                                "All of 0, 1, 2, 3 are required — please retake.",
                     ).copy(
                         detectedIds = present.toList().sorted(),
                         missingIds = missing,
@@ -152,20 +152,20 @@ class ArUcoCalibrator {
                 residualMm > limits.maxResidualMm -> {
                     status = CalibrationStatus.RESIDUAL_TOO_HIGH
                     message = "Reprojection residual %.2f mm exceeds limit %.2f mm. " +
-                        "Retake with a flatter, better-lit view."
-                        .format(residualMm, limits.maxResidualMm)
+                            "Retake with a flatter, better-lit view."
+                                .format(residualMm, limits.maxResidualMm)
                 }
                 anisotropy > limits.maxAnisotropy -> {
                     status = CalibrationStatus.SCALE_INCONSISTENT
                     message = "Horizontal/vertical print scale disagree by %.1f%% (limit %.1f%%). " +
-                        "Check the printed mat dimensions."
-                        .format(anisotropy * 100.0, limits.maxAnisotropy * 100.0)
+                            "Check the printed mat dimensions."
+                                .format(anisotropy * 100.0, limits.maxAnisotropy * 100.0)
                 }
                 scaleDisagreement > limits.maxScaleDisagreement -> {
                     status = CalibrationStatus.SCALE_INCONSISTENT
                     message = "Marker-size scale disagrees with spacing scale by %.1f%% (limit %.1f%%). " +
-                        "Re-measure the printed marker and spacing."
-                        .format(scaleDisagreement * 100.0, limits.maxScaleDisagreement * 100.0)
+                            "Re-measure the printed marker and spacing."
+                                .format(scaleDisagreement * 100.0, limits.maxScaleDisagreement * 100.0)
                 }
                 else -> {
                     status = CalibrationStatus.OK
@@ -266,12 +266,26 @@ class ArUcoCalibrator {
         }
     }
 
+    /**
+     * Warp the photo into a top-down mat view at RECTIFY_PX_PER_MM pixels per mm.
+     *
+     * FIX: [img2mat] maps image px -> design MILLIMETRES. The output bitmap is
+     * (pageW * RECTIFY_PX_PER_MM) x (pageH * RECTIFY_PX_PER_MM) pixels, so the
+     * matrix must also map to PIXELS. Scale its first two rows (x and y outputs)
+     * by RECTIFY_PX_PER_MM, i.e. H' = diag(s, s, 1) * H. Without this the mat
+     * only filled 1/3 of the output and every length read about 1/3 short.
+     */
     private fun rectify(srcBgra: Mat, img2mat: DoubleArray, designed: DesignedMat): Bitmap? {
         return try {
+            val s = RECTIFY_PX_PER_MM
             val h = Mat(3, 3, CvType.CV_64FC1)
-            for (r in 0 until 3) for (c in 0 until 3) h.put(r, c, img2mat[r * 3 + c])
-            val outW = (designed.pageW * RECTIFY_PX_PER_MM).toInt()
-            val outH = (designed.pageH * RECTIFY_PX_PER_MM).toInt()
+            for (c in 0 until 3) {
+                h.put(0, c, img2mat[c] * s)       // row 0 (x) scaled to pixels
+                h.put(1, c, img2mat[3 + c] * s)   // row 1 (y) scaled to pixels
+                h.put(2, c, img2mat[6 + c])       // row 2 unchanged
+            }
+            val outW = (designed.pageW * s).toInt()
+            val outH = (designed.pageH * s).toInt()
             val dst = Mat()
             Imgproc.warpPerspective(srcBgra, dst, h, Size(outW.toDouble(), outH.toDouble()))
             val bmp = Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888)
