@@ -2,7 +2,6 @@ package com.example.catchcheck.ui.screens
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.ImageDecoder
 import android.net.Uri
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -100,6 +99,8 @@ import com.example.catchcheck.measurement.RECTIFY_PX_PER_MM
 import com.example.catchcheck.ui.components.MeasurementCanvas
 import com.example.catchcheck.ui.components.rememberGalleryImagePicker
 import com.example.catchcheck.ui.theme.MeasurementLabel
+import com.example.catchcheck.util.decodeDownsampledBitmap
+import com.example.catchcheck.util.MAX_IMAGE_DIM
 import com.example.catchcheck.ui.theme.MeasurementValue
 import com.example.catchcheck.ui.theme.Navy800
 import com.example.catchcheck.ui.theme.OnSurface
@@ -115,8 +116,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
-
-private const val MAX_IMAGE_DIM = 1920
 
 // Endpoint circle size in dp.
 private val ENDPOINT_RADIUS = 14.dp
@@ -907,27 +906,6 @@ private fun Double.fmt(): String =
 
 private fun Double.toTextBox(): String =
     if (this == kotlin.math.floor(this)) this.toInt().toString() else this.toString()
-
-// ---------------------------------------------------------------------------
-// Image decoding
-// ---------------------------------------------------------------------------
-
-private fun decodeDownsampledBitmap(context: Context, uri: Uri, maxDim: Int): Bitmap {
-    val source = ImageDecoder.createSource(context.contentResolver, uri)
-    return ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
-        val width = info.size.width
-        val height = info.size.height
-        val largest = kotlin.math.max(width, height)
-        if (largest > maxDim) {
-            val scale = maxDim.toFloat() / largest
-            decoder.setTargetSize(
-                (width * scale).roundToInt(),
-                (height * scale).roundToInt(),
-            )
-        }
-        decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-    }
-}
 
 // ---------------------------------------------------------------------------
 // Persistence (simple app-private JSON + PNG)

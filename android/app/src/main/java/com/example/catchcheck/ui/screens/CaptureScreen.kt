@@ -1,7 +1,6 @@
 package com.example.catchcheck.ui.screens
 
 import android.graphics.Bitmap
-import android.graphics.ImageDecoder
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -61,6 +60,8 @@ import com.example.catchcheck.calibration.RESIDUAL_DIAGNOSTIC_LABEL
 import com.example.catchcheck.opencv.OpenCvRuntime
 import com.example.catchcheck.ui.components.rememberGalleryImagePicker
 import com.example.catchcheck.ui.theme.MeasurementValue
+import com.example.catchcheck.util.decodeDownsampledBitmap
+import com.example.catchcheck.util.MAX_IMAGE_DIM
 import com.example.catchcheck.ui.theme.Navy800
 import com.example.catchcheck.ui.theme.OnSurface
 import com.example.catchcheck.ui.theme.OnSurfaceVariant
@@ -74,11 +75,7 @@ import com.example.catchcheck.ui.theme.Teal500
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlin.math.max
-import kotlin.math.roundToInt
 import java.io.File
-
-private const val MAX_IMAGE_DIM = 1920
 
 /**
  * Camera capture screen using [ActivityResultContracts.TakePicture] with an
@@ -507,16 +504,3 @@ private fun buildResultMessage(out: CalibrationOutput, elapsedMs: Long): String 
     }
 }
 
-private fun decodeDownsampledBitmap(context: android.content.Context, uri: Uri, maxDim: Int): Bitmap {
-    val source = ImageDecoder.createSource(context.contentResolver, uri)
-    return ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
-        val width = info.size.width
-        val height = info.size.height
-        val largest = max(width, height)
-        if (largest > maxDim) {
-            val scale = maxDim.toFloat() / largest
-            decoder.setTargetSize((width * scale).roundToInt(), (height * scale).roundToInt())
-        }
-        decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-    }
-}

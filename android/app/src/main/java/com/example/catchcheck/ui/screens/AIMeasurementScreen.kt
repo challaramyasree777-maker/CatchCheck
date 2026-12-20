@@ -2,7 +2,6 @@ package com.example.catchcheck.ui.screens
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.ImageDecoder
 import android.net.Uri
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -113,6 +112,8 @@ import com.example.catchcheck.species.classifyFish
 import com.example.catchcheck.ui.components.MeasurementCanvas
 import com.example.catchcheck.ui.components.rememberGalleryImagePicker
 import com.example.catchcheck.ui.theme.MeasurementLabel
+import com.example.catchcheck.util.decodeDownsampledBitmap
+import com.example.catchcheck.util.MAX_IMAGE_DIM
 import com.example.catchcheck.ui.theme.MeasurementValue
 import com.example.catchcheck.ui.theme.Navy800
 import com.example.catchcheck.ui.theme.OnSurface
@@ -135,7 +136,6 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-private const val MAX_IMAGE_DIM = 1920
 private val ENDPOINT_RADIUS = 14.dp
 private val PROXIMITY_THRESHOLD = 40.dp
 private const val DEFAULT_BRUSH_RADIUS_MASK = 6
@@ -1173,17 +1173,3 @@ private fun NumberField(label: String, value: String, onChange: (String) -> Unit
 
 private fun Double.toTextBox(): String =
     if (this == kotlin.math.floor(this)) this.toInt().toString() else this.toString()
-
-private fun decodeDownsampledBitmap(context: Context, uri: Uri, maxDim: Int): Bitmap {
-    val source = ImageDecoder.createSource(context.contentResolver, uri)
-    return ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
-        val width = info.size.width
-        val height = info.size.height
-        val largest = max(width, height)
-        if (largest > maxDim) {
-            val scale = maxDim.toFloat() / largest
-            decoder.setTargetSize((width * scale).roundToInt(), (height * scale).roundToInt())
-        }
-        decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-    }
-}

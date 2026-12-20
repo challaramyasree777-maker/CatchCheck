@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.example.catchcheck.R
 import com.example.catchcheck.species.DemoRuleset
+import com.example.catchcheck.species.RulesetLoader
 import com.example.catchcheck.ui.LocaleManager
 import com.example.catchcheck.ui.theme.*
 
@@ -38,8 +39,10 @@ fun HomeScreen(
     onNavigateToEvidence: () -> Unit,
     onNavigateToVerify: () -> Unit
 ) {
-    val activity = LocalContext.current as Activity
+    val context = LocalContext.current
+    val activity = context as Activity
     val currentLang = LocaleManager.currentCode()
+    val ruleset = remember { RulesetLoader.load(context) }
 
     Column(
         modifier = Modifier
@@ -97,7 +100,7 @@ fun HomeScreen(
                         color = StatusBorderline
                     )
                     Text(
-                        text = "4 species · v0.1.0 · ±0.5 cm margin.\nNot verified against official Gazette.",
+                        text = "${ruleset.species.size} species · ${ruleset.version} · ±${ruleset.defaultMarginCm} cm margin.\n${ruleset.status}",
                         style = MaterialTheme.typography.bodySmall,
                         color = OnSurfaceVariant
                     )

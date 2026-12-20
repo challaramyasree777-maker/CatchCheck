@@ -113,9 +113,12 @@ object EvidenceExporter {
             val originalHash = copyImageStripExif(
                 context, m, "original", imagesDir, m.measurementId,
             )
-            copyImageStripExif(
+            val rectifiedHash = copyImageStripExif(
                 context, m, "rectified", imagesDir, m.measurementId,
             )
+            if (rectifiedHash.isEmpty()) {
+                Log.w(TAG, "Rectified image not found for ${m.measurementId} — export pack will not include the rectified view.")
+            }
 
             // Build pack record
             val verdictLabel = when (record.verdict) {

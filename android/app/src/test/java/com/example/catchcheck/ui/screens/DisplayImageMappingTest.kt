@@ -18,9 +18,11 @@ import org.junit.Test
  * by the manual and AI measurement overlays. Every size is in raw pixels
  * (IntSize/Offset), exactly as `onSizeChanged` and pointer events report it.
  *
- * Layout contract under test: the overlay Box is exactly the displayed image,
- * drawn with ContentScale.FillWidth, so scale = imageWidth / displayWidth is
- * uniform on both axes and there is no letterbox inset.
+ * Layout contract under test: the MeasurementCanvas composable sizes the
+ * display area with fillMaxWidth() + aspectRatio(bitmapWidth / bitmapHeight),
+ * so the drawn bitmap fills the canvas at exact aspect ratio with no
+ * letterboxing. The uniform scale = imageWidth / displayWidth is valid on
+ * both axes.
  */
 class DisplayImageMappingTest {
 

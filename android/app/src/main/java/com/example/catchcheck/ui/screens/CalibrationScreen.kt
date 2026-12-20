@@ -1,8 +1,6 @@
 package com.example.catchcheck.ui.screens
 
-import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.ImageDecoder
 import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -63,6 +61,8 @@ import com.example.catchcheck.calibration.RESIDUAL_DIAGNOSTIC_LABEL
 import com.example.catchcheck.opencv.OpenCvRuntime
 import com.example.catchcheck.ui.components.rememberGalleryImagePicker
 import com.example.catchcheck.ui.theme.MeasurementValue
+import com.example.catchcheck.util.decodeDownsampledBitmap
+import com.example.catchcheck.util.MAX_IMAGE_DIM
 import com.example.catchcheck.ui.theme.Navy800
 import com.example.catchcheck.ui.theme.OnSurface
 import com.example.catchcheck.ui.theme.OnSurfaceVariant
@@ -76,12 +76,6 @@ import com.example.catchcheck.ui.theme.Teal500
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlin.math.max
-import kotlin.math.roundToInt
-
-/** Calibration images are downsampled to at most this many pixels on the longest side. */
-private const val MAX_IMAGE_DIM = 1920
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CalibrationScreen(onNavigateBack: () -> Unit) {
@@ -461,24 +455,3 @@ private fun Double.fmt(): String = if (this == kotlin.math.floor(this) && !isInf
 
 private fun Double.toTextBox(): String =
     if (this == kotlin.math.floor(this)) this.toInt().toString() else this.toString()
-
-/**
- * Decode the image at [uri], downsampling the longest side to at most [maxDim]
- * pixels. Uses [ImageDecoder] so EXIF orientation is applied automatically.
- */
-private fun decodeDownsampledBitmap(context: Context, uri: Uri, maxDim: Int): Bitmap {
-    val source = ImageDecoder.createSource(context.contentResolver, uri)
-    return ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
-        val width = info.size.width
-        val height = info.size.height
-        val largest = max(width, height)
-        if (largest > maxDim) {
-            val scale = maxDim.toFloat() / largest
-            decoder.setTargetSize(
-                (width * scale).roundToInt(),
-                (height * scale).roundToInt(),
-            )
-        }
-        decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-    }
-}

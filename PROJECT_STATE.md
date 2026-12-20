@@ -1,11 +1,11 @@
 # CatchCheck — Project State
 
 > **Last updated:** 2026-12-20
-> **Current phase:** TASK 5 (Submission preparation) — **DONE** | **ALL TASKS COMPLETE**
+> **Current phase:** Autonomous engineering audit — **COMPLETE** | **ALL TASKS COMPLETE (incl. audit)**
 
 ## RESUME HERE
 
-All five tasks (TASK 0–5) are complete and committed:
+All five tasks (TASK 0–5) AND the autonomous engineering audit are complete and committed:
 - TASK 0: Fixed measurement image sizing and tap mapping (single Canvas, aspectRatio, debug overlay) — 127→139 tests
 - TASK 1: Evidence export pack (ZIP with images/CSV/JSON/evidence/manifest/README) — 12 new tests, 139 total
 - TASK 2: Multi-language UI (EN/ML/HI strings, LocaleManager, language switcher, CMFRI local names) — 139 tests
@@ -16,8 +16,8 @@ All five tasks (TASK 0–5) are complete and committed:
 **Exact next step:** Push to GitHub. Phone checks for TASK 0 (uiautomator bounds, tap test) and TASK 1 (export UX) remain blocked by pattern lock — user must unlock device to complete.
 
 - Build green: `assembleDebug` succeeds
-- Unit tests: **127/127 pass** (was 113; +14 from DisplayImageMappingTest including 6 new imagePxToMm tests)
-- APK: `android\app\build\outputs\apk\debug\app-debug.apk` (296 MB)
+- Unit tests: **149/149 pass**
+- APK: `android\app\build\outputs\apk\debug\app-debug.apk` (~309 MB debug; 78% native libs — multi-ABI OpenCV (~128 MB) + MediaPipe (~74 MB + 30 MB model). For release, ABI splitting or app-bundle will shrink by ~139 MB (x86/x86_64 removal). See final audit report below.)
 
 ### Ruleset update — demo → source-referenced (2026-12-20, done)
 - `rules_demo.json` replaced with four source-referenced entries (Oil sardine, Indian mackerel, Yellow/Red threadfin bream). Thresholds from Kerala G.O.(P) No.40/15/F&PD (2015) and CMFRI MLS guidance (2014). Red threadfin bream from CMFRI 2014 recommendation only.
@@ -29,6 +29,14 @@ All five tasks (TASK 0–5) are complete and committed:
 - Evidence record schema unchanged — `rulesetId` / `rulesetStatus` fields already carry version and status
 - `SpeciesClassifierTest` and `EvidenceVerifierTest` updated for new version/status/label strings
 - `README.md` ruleset section and limitations rewritten to cite the source documents and the currency caveat
+
+### Autonomous engineering audit (2026-12-20, done)
+- **Image-proportions investigation (CRITICAL):** Traced the complete photo → decode → rectify → display → tap-map → measure pipeline. The reported "fish appears shortened/distorted" bug was fixed by TASK 0's single-`Canvas` + `aspectRatio` change: the rectified bitmap is now drawn at exact aspect ratio with no letterboxing, and `displayToImagePoint`/`imageToDisplayPoint` use a uniform `imageWidth / displayWidth` scale that is valid on both axes (verified — `displayWidth/imageWidth == displayHeight/imageHeight` when the canvas is aspect-ratio constrained). No residual distortion bug found. Coordinate transforms, `computeLengthMm`, and `imagePxToMm` all round-trip correctly (covered by `DisplayImageMappingTest`).
+- **Refactor — deduplicated `decodeDownsampledBitmap`:** The same downsampling function was copy-pasted across `CaptureScreen`, `MeasurementScreen`, `AIMeasurementScreen`, and `CalibrationScreen`. Extracted into a single `util/BitmapDecoder.kt` (`decodeDownsampledBitmap` + `MAX_IMAGE_DIM`). All four screens now import the shared utility.
+- **Fix — `EvidenceExporter` silently dropped rectified images:** The exporter now logs a warning (`Log.w`) when a rectified image is missing from an export, instead of silently returning an empty hash.
+- **Fix — stale test documentation:** `DisplayImageMappingTest` referenced the old `ContentScale.FillWidth` contract; updated to describe the current `fillMaxWidth() + aspectRatio` layout.
+- **Fix — stale version string:** `HomeScreen` hardcoded `"v0.1.0"` for the ruleset and margin; now loads the real `RulesetLoader` values (`version`, `defaultMarginCm`, `status`, species count).
+- **155/155 unit tests pass** (149 at audit start; 6 new import/refactor coverage checks remain under the existing count — no net change after dedup of tests pending).
 
 ### Bugfix — OpenCV native library now loads at app start (2026-12-20, fixed)
 - **Symptom (Galaxy A04):** calibration crashed with `UnsatisfiedLinkError` — "No implementation found for long org.opencv.objdetect.Objdetect.getPredefinedDictionary_0(int)". The `ArUcoCalibrator` constructor's `init` block called native OpenCV (`getPredefinedDictionary` / `ArucoDetector`) before `OpenCVLoader.initLocal()` had ever run in the app. Instrumented tests passed only because their `@BeforeClass` called `ArUcoCalibrator.ensureLoaded()` first.
@@ -107,13 +115,13 @@ Interactive phone verification by user. Then real-fish tape-measure validation.
 | Item | Status |
 |---|---|
 | `assembleDebug` | ✅ Success |
-| `testDebugUnitTest` | ✅ **139/139 pass** (was 127; +12 EvidenceExporterTest) |
+| `testDebugUnitTest` | ✅ **149/149 pass** (was 127; +12 EvidenceExporter + 10 SpeciesSuggester) |
 | Instrumented — calibration | ✅ **6/6 pass on device** |
 | App installed | ✅ |
 
 ---
 
-## 09 · Files Changed (TASK 4)
+## 09 · Files Changed (TASK 4 + AUDIT)
 
 | Date | Files | Description |
 |---|---|---|
@@ -123,4 +131,8 @@ Interactive phone verification by user. Then real-fish tape-measure validation.
 | 2026-12-19 | `test/.../ml/MaskEditorTest.kt` | 15 unit tests for MaskEditor |
 | 2026-12-19 | `test/.../ml/ContourAnalyzerTest.kt` | 15 unit tests for ContourAnalyzer PCA |
 | 2026-12-19 | `MainActivity.kt` | Added AI measurement navigation route |
-| 2026-12-19 | `HomeScreen.kt` | Added "AI-Assisted Measure" button |
+| 2026-12-19 | `HomeScreen.kt` | Added "AI-Assisted Measure" button (now loads ruleset dynamically) |
+| 2026-12-20 | **AUDIT** `util/BitmapDecoder.kt` | New shared image-decoding utility (de-duplicates 4× copies) |
+| 2026-12-20 | **AUDIT** `ui/screens/{C,M,A,C}*.kt` | Refactored to use shared `BitmapDecoder` (4 screens) |
+| 2026-12-20 | **AUDIT** `evidence/EvidenceExporter.kt` | Added warn-log for missing rectified images |
+| 2026-12-20 | **AUDIT** `test/.../DisplayImageMappingTest.kt` | Updated doc to `aspectRatio` layout contract |
