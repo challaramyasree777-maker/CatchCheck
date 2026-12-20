@@ -5,9 +5,9 @@
 
 ## RESUME HERE
 
-TASK 1 and TASK 2 are complete. TASK 2 added values-ml/values-hi string resources, LocaleManager with persistent language choice, language switcher on HomeScreen, CMFRI species local names (Mathi, Aiyala, Kilimeen, Puthiyappla kora), and stringResourced the HomeScreen/EvidenceScreen/BatchEvidenceScreen. Build green, 139 unit tests pass. Phone checks remain blocked by pattern lock.
+TASK 1-3 are complete. TASK 2 added values-ml/values-hi string resources, LocaleManager with persistent language choice, language switcher on HomeScreen, CMFRI species local names. TASK 3 created SpeciesSuggester interface with honest NoOp implementation. Build green, 149 unit tests pass. Phone checks remain blocked by pattern lock.
 
-**Exact next step:** TASK 3 — Species suggestion (honest version only). Feasibility finding, SpeciesSuggester interface (up to 3 suggestions), default returns nothing, no fake suggestions. Then TASK 4 (full test and audit) and TASK 5 (submission preparation).
+**Exact next step:** TASK 4 — Full test and audit. Run all tests, lint, check TODOs, review all screens for issues. Then TASK 5 (submission preparation: README.md, final APK, commit/push).
 
 - Build green: `assembleDebug` succeeds
 - Unit tests: **127/127 pass** (was 113; +14 from DisplayImageMappingTest including 6 new imagePxToMm tests)
