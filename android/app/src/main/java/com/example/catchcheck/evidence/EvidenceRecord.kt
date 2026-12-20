@@ -36,7 +36,7 @@ data class EvidenceRecord(
     /** Ruleset version used for the screening. */
     val rulesetId: String,
 
-    /** Ruleset review status (always "DEMO ONLY" for the prototype). */
+    /** Ruleset review status ("SOURCE-REFERENCED, CURRENCY NOT VERIFIED" for the prototype). */
     val rulesetStatus: String,
 
     /** Application version at the time the record was created. */

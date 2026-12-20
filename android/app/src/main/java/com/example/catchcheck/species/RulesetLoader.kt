@@ -57,7 +57,7 @@ object RulesetLoader {
                 scientificNameStatus = obj.getString("scientificNameStatus"),
                 demoThresholdCm = obj.getDouble("demoThresholdCm"),
                 measurementConvention = obj.getString("measurementConvention"),
-                sourceStatus = obj.optString("sourceStatus", "DEMO ONLY"),
+                sourceStatus = obj.optString("sourceStatus", "NOT VERIFIED"),
                 rulesetVersion = version,
                 rulesetStatus = status,
             )

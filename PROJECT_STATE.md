@@ -1,7 +1,7 @@
 # CatchCheck — Project State
 
 > **Last updated:** 2026-12-20
-> **Current phase:** TASK 6 (Submission prep) — **complete**. All 6 tasks done, pushed. Plus one bugfix (OpenCV startup load) — done, pushed.
+> **Current phase:** TASK 6 (Submission prep) — **complete**. All 6 tasks done, pushed. Plus one bugfix (OpenCV startup load) — done, pushed. Plus one ruleset update (demo → source-referenced) — done, pushed.
 
 ## RESUME HERE
 
@@ -12,6 +12,17 @@ All six tasks are done and pushed:
 - Build green: `assembleDebug` succeeds, `testDebugUnitTest` passes
 - APK: `android\app\build\outputs\apk\debug\app-debug.apk` (294.1 MB)
 - README.md updated with IMPLEMENTED features only, architecture, setup, build steps, known limitations, attributions
+
+### Ruleset update — demo → source-referenced (2026-12-20, done)
+- `rules_demo.json` replaced with four source-referenced entries (Oil sardine, Indian mackerel, Yellow/Red threadfin bream). Thresholds from Kerala G.O.(P) No.40/15/F&PD (2015) and CMFRI MLS guidance (2014). Red threadfin bream from CMFRI 2014 recommendation only.
+- `rulesetVersion` → `kerala-mls-2015-cmfri-2014-v1`, `rulesetStatus` → `SOURCE-REFERENCED, CURRENCY NOT VERIFIED`
+- `measuresmentConvention` → `Total length (TL)` for all four entries
+- Scientific names corrected: Red threadfin bream changed from `Nemipterus furcosus` to `Nemipterus randalli`
+- `DemoRuleset.DEMO_LABEL` updated: `"SOURCE-REFERENCED RULESET, CURRENCY NOT VERIFIED. NOT A LEGAL DETERMINATION"`
+- `MeasurementResultsScreen` now shows a dedicated source-reference card with the full `sourceStatus` text
+- Evidence record schema unchanged — `rulesetId` / `rulesetStatus` fields already carry version and status
+- `SpeciesClassifierTest` and `EvidenceVerifierTest` updated for new version/status/label strings
+- `README.md` ruleset section and limitations rewritten to cite the source documents and the currency caveat
 
 ### Bugfix — OpenCV native library now loads at app start (2026-12-20, fixed)
 - **Symptom (Galaxy A04):** calibration crashed with `UnsatisfiedLinkError` — "No implementation found for long org.opencv.objdetect.Objdetect.getPredefinedDictionary_0(int)". The `ArUcoCalibrator` constructor's `init` block called native OpenCV (`getPredefinedDictionary` / `ArucoDetector`) before `OpenCVLoader.initLocal()` had ever run in the app. Instrumented tests passed only because their `@BeforeClass` called `ArUcoCalibrator.ensureLoaded()` first.

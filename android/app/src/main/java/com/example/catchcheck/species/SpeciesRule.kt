@@ -32,7 +32,7 @@ data class SpeciesRule(
     /** Version of the ruleset this rule belongs to. */
     val rulesetVersion: String,
 
-    /** Status of the ruleset ("DEMO ONLY"). */
+    /** Status of the ruleset ("SOURCE-REFERENCED, CURRENCY NOT VERIFIED"). */
     val rulesetStatus: String,
 )
 
@@ -48,7 +48,7 @@ data class DemoRuleset(
 ) {
     companion object {
         /** Global label shown wherever ruleset status is displayed. */
-        const val DEMO_LABEL = "DEMO RULESET, NOT A LEGAL DETERMINATION"
+        const val DEMO_LABEL = "SOURCE-REFERENCED RULESET, CURRENCY NOT VERIFIED. NOT A LEGAL DETERMINATION"
     }
 
     /** Look up a [SpeciesRule] by its [speciesId]. */

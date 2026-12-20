@@ -49,7 +49,7 @@ fun AISelectionScreen(
             )
         }
 
-        // DEMO ONLY warning
+        // Ruleset status warning
         Card(
             modifier = Modifier
                 .fillMaxWidth()

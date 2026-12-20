@@ -46,7 +46,7 @@ fun BatchEvidenceScreen(
             )
         }
 
-        // DEMO RULESET warning
+        // Ruleset status warning
         Card(
             modifier = Modifier
                 .fillMaxWidth()

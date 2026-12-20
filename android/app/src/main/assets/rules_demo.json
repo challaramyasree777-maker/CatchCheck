@@ -1,44 +1,44 @@
 {
-  "rulesetVersion": "0.1.0",
-  "rulesetStatus": "DEMO ONLY",
+  "rulesetVersion": "kerala-mls-2015-cmfri-2014-v1",
+  "rulesetStatus": "SOURCE-REFERENCED, CURRENCY NOT VERIFIED",
   "defaultMarginCm": 0.5,
   "marginLabel": "PROVISIONAL, NOT VALIDATED",
   "species": [
     {
       "speciesId": "sp-oil-sardine-001",
-      "commonName": "Oil Sardine",
+      "commonName": "Oil sardine",
       "scientificName": "Sardinella longiceps",
       "scientificNameStatus": "unverified",
       "demoThresholdCm": 10.0,
-      "measurementConvention": "straight-total",
-      "sourceStatus": "DEMO ONLY — NOT A GAZETTE NOTIFICATION"
+      "measurementConvention": "Total length (TL)",
+      "sourceStatus": "Listed in Kerala G.O.(P) No.40/15/F&PD dated 24 July 2015 (S.R.O. 477/2015) and CMFRI MLS guidance 2014. The 2015 prohibition ran five years from notification; the currently operative order is NOT verified."
     },
     {
       "speciesId": "sp-indian-mackerel-001",
-      "commonName": "Indian Mackerel",
+      "commonName": "Indian mackerel",
       "scientificName": "Rastrelliger kanagurta",
       "scientificNameStatus": "unverified",
       "demoThresholdCm": 14.0,
-      "measurementConvention": "fork-length",
-      "sourceStatus": "DEMO ONLY — NOT A GAZETTE NOTIFICATION"
-    },
-    {
-      "speciesId": "sp-red-threadfin-bream-001",
-      "commonName": "Red Threadfin Bream",
-      "scientificName": "Nemipterus furcosus",
-      "scientificNameStatus": "unverified",
-      "demoThresholdCm": 10.0,
-      "measurementConvention": "fork-length",
-      "sourceStatus": "DEMO ONLY — NOT A GAZETTE NOTIFICATION"
+      "measurementConvention": "Total length (TL)",
+      "sourceStatus": "Listed in Kerala G.O.(P) No.40/15/F&PD dated 24 July 2015 (S.R.O. 477/2015) and CMFRI MLS guidance 2014. The 2015 prohibition ran five years from notification; the currently operative order is NOT verified."
     },
     {
       "speciesId": "sp-yellow-threadfin-bream-001",
-      "commonName": "Yellow Threadfin Bream",
+      "commonName": "Yellow threadfin bream",
       "scientificName": "Nemipterus japonicus",
       "scientificNameStatus": "unverified",
       "demoThresholdCm": 12.0,
-      "measurementConvention": "fork-length",
-      "sourceStatus": "DEMO ONLY — NOT A GAZETTE NOTIFICATION"
+      "measurementConvention": "Total length (TL)",
+      "sourceStatus": "Listed in Kerala G.O.(P) No.40/15/F&PD dated 24 July 2015 (S.R.O. 477/2015) and CMFRI MLS guidance 2014. The 2015 prohibition ran five years from notification; the currently operative order is NOT verified."
+    },
+    {
+      "speciesId": "sp-red-threadfin-bream-001",
+      "commonName": "Red threadfin bream",
+      "scientificName": "Nemipterus randalli",
+      "scientificNameStatus": "unverified",
+      "demoThresholdCm": 10.0,
+      "measurementConvention": "Total length (TL)",
+      "sourceStatus": "CMFRI MLS guidance 2014 (recommendation) only; not in the 2015 order's schedule; later G.O.(P) No.11/2017/F&PD not reviewed. Currently operative order NOT verified."
     }
   ]
 }

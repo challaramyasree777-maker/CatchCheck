@@ -149,10 +149,10 @@ class SpeciesClassifierTest {
             scientificName = "Testus testus",
             scientificNameStatus = "unverified",
             demoThresholdCm = 14.0,
-            measurementConvention = "straight-total",
-            sourceStatus = "DEMO ONLY",
-            rulesetVersion = "0.1.0",
-            rulesetStatus = "DEMO ONLY",
+            measurementConvention = "Total length (TL)",
+            sourceStatus = "Kerala G.O. — currency NOT verified",
+            rulesetVersion = "kerala-mls-2015-cmfri-2014-v1",
+            rulesetStatus = "SOURCE-REFERENCED, CURRENCY NOT VERIFIED",
         )
         assertEquals(ScreeningVerdict.BELOW, classifyFish(13.0, rule, 0.5))
         assertEquals(ScreeningVerdict.ABOVE, classifyFish(14.5, rule, 0.5))
@@ -175,7 +175,7 @@ class SpeciesClassifierTest {
     @Test
     fun `demo label is exact`() {
         assertEquals(
-            "DEMO RULESET, NOT A LEGAL DETERMINATION",
+            "SOURCE-REFERENCED RULESET, CURRENCY NOT VERIFIED. NOT A LEGAL DETERMINATION",
             DemoRuleset.DEMO_LABEL,
         )
     }

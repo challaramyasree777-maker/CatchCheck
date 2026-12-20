@@ -234,6 +234,41 @@ fun MeasurementResultsScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
 
+            // Source reference card
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = SurfaceContainer),
+                shape = MaterialTheme.shapes.medium
+            ) {
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Speed,
+                        contentDescription = null,
+                        tint = OnSurfaceVariant,
+                        modifier = Modifier.size(24.dp)
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column {
+                        Text(
+                            text = "Source Reference",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = OnSurface
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = lastRecord.species.sourceStatus,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = OnSurfaceVariant
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
             // Measurement ID
             Card(
                 modifier = Modifier.fillMaxWidth(),
