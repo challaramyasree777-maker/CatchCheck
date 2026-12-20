@@ -95,6 +95,7 @@ import com.example.catchcheck.species.DemoRuleset
 import com.example.catchcheck.species.RulesetLoader
 import com.example.catchcheck.species.ScreeningVerdict
 import com.example.catchcheck.species.classifyFish
+import com.example.catchcheck.ui.LocaleManager
 import com.example.catchcheck.measurement.RECTIFY_PX_PER_MM
 import com.example.catchcheck.ui.components.MeasurementCanvas
 import com.example.catchcheck.ui.components.rememberGalleryImagePicker
@@ -607,7 +608,7 @@ fun MeasurementScreen(onNavigateBack: () -> Unit) {
                                 Icon(Icons.Default.Science, null, Modifier.size(18.dp))
                                 Spacer(Modifier.width(8.dp))
                                 Text(
-                                    selectedRule?.commonName ?: "Select species",
+                                    selectedRule?.localName(LocaleManager.currentCode()) ?: "Select species",
                                     style = MaterialTheme.typography.labelLarge,
                                 )
                             }
@@ -619,7 +620,10 @@ fun MeasurementScreen(onNavigateBack: () -> Unit) {
                                     DropdownMenuItem(
                                         text = {
                                             Column {
-                                                Text(sp.commonName, style = MaterialTheme.typography.bodyMedium)
+                                                Text(
+                                                    sp.localName(LocaleManager.currentCode()),
+                                                    style = MaterialTheme.typography.bodyMedium
+                                                )
                                                 Text(
                                                     "MLS ${sp.demoThresholdCm} cm · ${sp.sourceStatus}",
                                                     style = MaterialTheme.typography.bodySmall,

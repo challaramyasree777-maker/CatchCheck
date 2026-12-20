@@ -28,6 +28,7 @@ import com.example.catchcheck.evidence.EvidenceRecord
 import com.example.catchcheck.evidence.EvidenceSigner
 import com.example.catchcheck.evidence.QrCodeGenerator
 import com.example.catchcheck.evidence.SignedQrPayload
+import com.example.catchcheck.ui.LocaleManager
 import com.example.catchcheck.ui.theme.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -201,7 +202,7 @@ fun EvidenceScreen(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                "#${idx + 1} ${rec.commonName}",
+                                "#${idx + 1} ${rec.species.localName(LocaleManager.currentCode())}",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = OnSurface,
                                 modifier = Modifier.weight(1f)
@@ -295,7 +296,12 @@ fun EvidenceScreen(
                     Text(stringResource(R.string.record_details), style = MaterialTheme.typography.titleSmall, color = OnSurface)
                     Spacer(Modifier.height(8.dp))
                     DetailRow(stringResource(R.string.record_id_label), payload.record.recordId)
-                    DetailRow(stringResource(R.string.species_label), payload.record.species)
+                    val displayedSpeciesName = records
+                        .firstOrNull { it.commonName == payload.record.species }
+                        ?.species
+                        ?.localName(LocaleManager.currentCode())
+                        ?: payload.record.species
+                    DetailRow(stringResource(R.string.species_label), displayedSpeciesName)
                     DetailRow(stringResource(R.string.length_label), "${"%.1f".format(payload.record.lengthCm)} cm")
                     DetailRow(stringResource(R.string.convention_label), payload.record.convention)
                     DetailRow(stringResource(R.string.calibration_label), payload.record.calibrationProfileId)

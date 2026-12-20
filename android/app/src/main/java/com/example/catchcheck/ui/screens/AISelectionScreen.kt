@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import com.example.catchcheck.species.DemoRuleset
 import com.example.catchcheck.species.RulesetLoader
 import com.example.catchcheck.species.SpeciesRule
+import com.example.catchcheck.ui.LocaleManager
 import com.example.catchcheck.ui.theme.*
 
 @Composable
@@ -130,7 +131,11 @@ fun AISelectionScreen(
                 )
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(
-                    text = if (selected != null) "Select ${selected.commonName}" else "Select a Species",
+                    text = if (selected != null) {
+                        "Select ${selected.localName(LocaleManager.currentCode())}"
+                    } else {
+                        "Select a Species"
+                    },
                     style = MaterialTheme.typography.titleMedium
                 )
             }
@@ -166,7 +171,7 @@ private fun SpeciesCard(
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = species.commonName,
+                        text = species.localName(LocaleManager.currentCode()),
                         style = MaterialTheme.typography.titleMedium,
                         color = if (isSelected) Teal300 else OnSurface
                     )

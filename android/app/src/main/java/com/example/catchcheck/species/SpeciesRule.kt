@@ -14,10 +14,10 @@ data class SpeciesRule(
     /** Common English name. */
     val commonName: String,
 
-    /** Local (Malayalam) common name — from CMFRI only, "" when unknown. */
+    /** Malayalam display name, empty when unknown. */
     val commonNameMl: String = "",
 
-    /** Local (Hindi) common name — from CMFRI only, "" when unknown. */
+    /** Hindi display name, empty when unknown. */
     val commonNameHi: String = "",
 
     /** Scientific (binomial) name. */

@@ -1,5 +1,6 @@
 package com.example.catchcheck
 
+import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -40,9 +41,13 @@ private const val EVIDENCE_ROUTE = "evidence"
 private const val VERIFY_ROUTE = "verify"
 
 class MainActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: Context) {
+        LocaleManager.init(newBase)
+        super.attachBaseContext(LocaleManager.applyToContext(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        LocaleManager.init(this)
         enableEdgeToEdge()
         setContent {
             CatchCheckTheme {

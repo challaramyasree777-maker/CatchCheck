@@ -9,9 +9,8 @@ import java.util.Locale
 /**
  * Manages in-app language preference.
  *
- * Stores the selected language code in SharedPreferences and applies it
- * by updating the app's Configuration locale. On API 28+ the locale is
- * set per-resources using [android.content.res.Resources.updateConfiguration].
+ * Stores the selected language code in SharedPreferences and wraps the
+ * activity's base context so resources use that locale from startup.
  *
  * Translations are DRAFT quality — see README note.
  */

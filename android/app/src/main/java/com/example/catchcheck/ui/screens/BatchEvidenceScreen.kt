@@ -23,6 +23,7 @@ import com.example.catchcheck.batch.BatchRecord
 import com.example.catchcheck.evidence.EvidenceExporter
 import com.example.catchcheck.species.DemoRuleset
 import com.example.catchcheck.species.ScreeningVerdict
+import com.example.catchcheck.ui.LocaleManager
 import com.example.catchcheck.ui.theme.*
 import androidx.compose.material.icons.filled.VerifiedUser
 import kotlinx.coroutines.Dispatchers
@@ -376,7 +377,7 @@ private fun BatchFishRow(record: BatchRecord, index: Int) {
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = record.commonName,
+                    text = record.species.localName(LocaleManager.currentCode()),
                     style = MaterialTheme.typography.bodyMedium,
                     color = OnSurface
                 )

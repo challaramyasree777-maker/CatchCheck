@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.sp
 import com.example.catchcheck.batch.BatchManager
 import com.example.catchcheck.species.DemoRuleset
 import com.example.catchcheck.species.ScreeningVerdict
+import com.example.catchcheck.ui.LocaleManager
 import com.example.catchcheck.ui.theme.*
 
 @Composable
@@ -94,7 +95,7 @@ fun MeasurementResultsScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = lastRecord.commonName,
+                        text = lastRecord.species.localName(LocaleManager.currentCode()),
                         style = MaterialTheme.typography.titleMedium,
                         color = OnSurfaceVariant
                     )
