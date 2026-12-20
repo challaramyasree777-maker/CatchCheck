@@ -1,5 +1,6 @@
 package com.example.catchcheck.ui.screens
 
+import android.content.Intent
 import android.graphics.Bitmap
 import android.widget.Toast
 import androidx.compose.foundation.Image
@@ -17,8 +18,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
 import com.example.catchcheck.batch.BatchManager
 import com.example.catchcheck.batch.BatchRecord
+import com.example.catchcheck.evidence.EvidenceExporter
 import com.example.catchcheck.evidence.EvidenceRecord
 import com.example.catchcheck.evidence.EvidenceSigner
 import com.example.catchcheck.evidence.QrCodeGenerator
@@ -43,6 +46,38 @@ fun EvidenceScreen(
     var statusText by remember { mutableStateOf("") }
     var isGenerating by remember { mutableStateOf(false) }
     var keyStatus by remember { mutableStateOf<String?>(null) }
+    var isExporting by remember { mutableStateOf(false) }
+    var exportStatus by remember { mutableStateOf("") }
+
+    fun shareEvidencePack() {
+        if (records.isEmpty() || isExporting) return
+        isExporting = true
+        exportStatus = ""
+        scope.launch {
+            try {
+                val result = withContext(Dispatchers.IO) {
+                    EvidenceExporter.export(context, records)
+                }
+                val uri = FileProvider.getUriForFile(
+                    context,
+                    "${context.packageName}.fileprovider",
+                    result.zipFile,
+                )
+                val send = Intent(Intent.ACTION_SEND).apply {
+                    type = "application/zip"
+                    putExtra(Intent.EXTRA_STREAM, uri)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                context.startActivity(Intent.createChooser(send, "Share evidence pack"))
+                exportStatus = "Exported ${result.recordCount} fish, ${result.fileCount} files."
+            } catch (e: Exception) {
+                exportStatus = "Export failed: ${e.message}"
+                Toast.makeText(context, exportStatus, Toast.LENGTH_LONG).show()
+            } finally {
+                isExporting = false
+            }
+        }
+    }
 
     // Ensure signing key exists on first composition
     LaunchedEffect(Unit) {
@@ -290,6 +325,37 @@ fun EvidenceScreen(
                     )
                 }
             }
+        }
+
+        // Export evidence pack button
+        Spacer(Modifier.height(12.dp))
+        OutlinedButton(
+            onClick = ::shareEvidencePack,
+            enabled = records.isNotEmpty() && !isExporting,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp),
+            shape = MaterialTheme.shapes.medium,
+        ) {
+            if (isExporting) {
+                CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+            } else {
+                Icon(Icons.Default.Archive, null, Modifier.size(18.dp))
+            }
+            Spacer(Modifier.width(8.dp))
+            Text(
+                if (isExporting) "Exporting…" else "Export evidence pack",
+                style = MaterialTheme.typography.labelLarge,
+            )
+        }
+
+        if (exportStatus.isNotEmpty()) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                exportStatus,
+                style = MaterialTheme.typography.labelSmall,
+                color = if (exportStatus.startsWith("Export failed")) StatusBelow else StatusCompliant,
+            )
         }
 
         // Navigate to Verify screen

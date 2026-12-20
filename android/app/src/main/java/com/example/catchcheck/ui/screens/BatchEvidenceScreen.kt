@@ -1,5 +1,7 @@
 package com.example.catchcheck.ui.screens
 
+import android.content.Intent
+import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -9,15 +11,21 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
 import com.example.catchcheck.batch.BatchManager
 import com.example.catchcheck.batch.BatchRecord
+import com.example.catchcheck.evidence.EvidenceExporter
 import com.example.catchcheck.species.DemoRuleset
 import com.example.catchcheck.species.ScreeningVerdict
 import com.example.catchcheck.ui.theme.*
 import androidx.compose.material.icons.filled.VerifiedUser
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun BatchEvidenceScreen(
@@ -25,6 +33,40 @@ fun BatchEvidenceScreen(
     onNavigateToEvidence: (() -> Unit)? = null
 ) {
     val records by BatchManager.records.collectAsState()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var isExporting by remember { mutableStateOf(false) }
+    var exportStatus by remember { mutableStateOf("") }
+
+    fun shareEvidencePack() {
+        if (records.isEmpty() || isExporting) return
+        isExporting = true
+        exportStatus = ""
+        scope.launch {
+            try {
+                val result = withContext(Dispatchers.IO) {
+                    EvidenceExporter.export(context, records)
+                }
+                val uri = FileProvider.getUriForFile(
+                    context,
+                    "${context.packageName}.fileprovider",
+                    result.zipFile,
+                )
+                val send = Intent(Intent.ACTION_SEND).apply {
+                    type = "application/zip"
+                    putExtra(Intent.EXTRA_STREAM, uri)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                context.startActivity(Intent.createChooser(send, "Share evidence pack"))
+                exportStatus = "Exported ${result.recordCount} fish, ${result.fileCount} files."
+            } catch (e: Exception) {
+                exportStatus = "Export failed: ${e.message}"
+                Toast.makeText(context, exportStatus, Toast.LENGTH_LONG).show()
+            } finally {
+                isExporting = false
+            }
+        }
+    }
 
     Column(modifier = Modifier.fillMaxSize()) {
         // Header
@@ -186,6 +228,41 @@ fun BatchEvidenceScreen(
                         }
                         Spacer(Modifier.height(8.dp))
                     }
+
+                    // Export evidence pack button
+                    OutlinedButton(
+                        onClick = ::shareEvidencePack,
+                        enabled = !isExporting,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp),
+                        shape = MaterialTheme.shapes.medium,
+                    ) {
+                        if (isExporting) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp,
+                            )
+                        } else {
+                            Icon(Icons.Default.Archive, null, Modifier.size(18.dp))
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            if (isExporting) "Exporting…" else "Export evidence pack",
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                    }
+
+                    if (exportStatus.isNotEmpty()) {
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            exportStatus,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (exportStatus.startsWith("Export failed")) StatusBelow else StatusCompliant,
+                        )
+                    }
+
+                    Spacer(Modifier.height(8.dp))
 
                     OutlinedButton(
                         onClick = { BatchManager.clear() },
