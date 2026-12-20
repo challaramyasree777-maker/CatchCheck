@@ -1,6 +1,6 @@
 package com.example.catchcheck.ml
 
-import org.opencv.android.OpenCVLoader
+import com.example.catchcheck.opencv.OpenCvRuntime
 import org.opencv.core.CvType
 import org.opencv.core.Mat
 import org.opencv.core.MatOfPoint
@@ -75,26 +75,20 @@ object ContourQuality {
  * largest contour, estimates the longitudinal axis via PCA, and proposes
  * nose/tail endpoints.
  *
- * OpenCV must be initialised before calling any method — [isOpenCvAvailable]
- * checks this.
+ * OpenCV must be initialised before calling any method — [openCvAvailable]
+ * checks this (delegated to the shared [OpenCvRuntime] holder, loaded once at
+ * app start by CatchCheckApplication).
  *
  * Never references species; never claims measurement accuracy.
  */
 object ContourAnalyzer {
 
     /** Checks whether the OpenCV native library is loaded. */
-    var openCvAvailable: Boolean = false
-        private set
+    val openCvAvailable: Boolean
+        get() = OpenCvRuntime.isLoaded
 
-    /** One-shot init — no-op if already initialised. */
-    fun initOpenCv(): Boolean {
-        if (openCvAvailable) return true
-        if (OpenCVLoader.initLocal()) {
-            openCvAvailable = true
-            return true
-        }
-        return false
-    }
+    /** One-shot init via the shared [OpenCvRuntime] holder. */
+    fun initOpenCv(): Boolean = OpenCvRuntime.ensureLoaded()
 
     /**
      * Extracts the largest contour from a binary mask.
@@ -105,7 +99,7 @@ object ContourAnalyzer {
      * @return The largest contour as a list of [Point], or empty list if none found.
      */
     fun extractLargestContour(mask: IntArray, maskWidth: Int, maskHeight: Int): List<Point> {
-        if (!openCvAvailable) return emptyList()
+        if (!OpenCvRuntime.isLoaded) return emptyList()
 
         // Build a single-channel 8-bit Mat from the mask.
         val mat = Mat(maskHeight, maskWidth, CvType.CV_8UC1)

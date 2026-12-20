@@ -1,7 +1,7 @@
 package com.example.catchcheck.calibration
 
 import android.graphics.Bitmap
-import org.opencv.android.OpenCVLoader
+import com.example.catchcheck.opencv.OpenCvRuntime
 import org.opencv.android.Utils
 import org.opencv.calib3d.Calib3d
 import org.opencv.core.Core
@@ -11,9 +11,7 @@ import org.opencv.core.MatOfPoint2f
 import org.opencv.core.Size
 import org.opencv.imgproc.Imgproc
 import org.opencv.objdetect.ArucoDetector
-import org.opencv.objdetect.Dictionary
 import org.opencv.objdetect.Objdetect
-import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * OpenCV-backed ArUco mat calibrator.
@@ -29,8 +27,11 @@ import java.util.concurrent.atomic.AtomicBoolean
  * static helpers on `Objdetect` (`getPredefinedDictionary`, `DICT_4X4_50`).
  * There is no `org.opencv.aruco` package in 4.9.0.
  *
- * The native library is loaded via [OpenCVLoader.initLocal] (which performs
- * `System.loadLibrary("opencv_java4")` against the bundled AAR `jni` libs).
+ * The native library is loaded once at app start by
+ * [com.example.catchcheck.CatchCheckApplication] via the shared
+ * [OpenCvRuntime] holder. Native objects (the ArUco detector) are created
+ * lazily on first use, so constructing this class never touches native code
+ * before the library is available.
  * Threading: not internally synchronised — call from a single worker thread.
  */
 class ArUcoCalibrator {
@@ -39,26 +40,25 @@ class ArUcoCalibrator {
     companion object {
         const val RECTIFY_PX_PER_MM = 3.0
 
-        private val loaded = AtomicBoolean(false)
-
-        /** Loads the OpenCV native library once. Returns true iff loaded. */
-        fun ensureLoaded(): Boolean {
-            if (loaded.get()) return true
-            synchronized(loaded) {
-                if (loaded.get()) return true
-                val ok = OpenCVLoader.initLocal()
-                loaded.set(ok)
-                return ok
-            }
-        }
+        /** Loads the OpenCV native library via the shared [OpenCvRuntime] holder. */
+        fun ensureLoaded(): Boolean = OpenCvRuntime.ensureLoaded()
     }
 
-    private val detector: ArucoDetector
-    private val dictionary: Dictionary
+    /**
+     * ArUco detector, created lazily by [getDetector] only after the native
+     * library is confirmed loaded. Deferred so the constructor never crashes
+     * with `UnsatisfiedLinkError` when OpenCV failed to initialise.
+     */
+    private var detector: ArucoDetector? = null
 
-    init {
-        dictionary = Objdetect.getPredefinedDictionary(Objdetect.DICT_4X4_50)
-        detector = ArucoDetector(dictionary)
+    /** Creates (once) and returns the ArUco detector, or null if OpenCV failed to load. */
+    private fun getDetector(): ArucoDetector? {
+        detector?.let { return it }
+        if (!ensureLoaded()) return null
+        val dictionary = Objdetect.getPredefinedDictionary(Objdetect.DICT_4X4_50)
+        val det = ArucoDetector(dictionary)
+        detector = det
+        return det
     }
 
     /** The full result of a calibration run, including the Android rectified preview. */
@@ -72,7 +72,8 @@ class ArUcoCalibrator {
      * reported in [Run.output] with an appropriate [CalibrationStatus].
      */
     fun calibrate(bitmap: Bitmap, profile: MatCalibrationProfile): Run {
-        if (!ensureLoaded()) {
+        val detector = getDetector()
+        if (detector == null) {
             return Run(
                 CalibrationOutput.failed(
                     profile.calibrationId, profile.matSize,

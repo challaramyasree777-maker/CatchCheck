@@ -105,6 +105,7 @@ import com.example.catchcheck.ml.AxisAnalysis
 import com.example.catchcheck.ml.ContourAnalyzer
 import com.example.catchcheck.ml.MagicTouchSegmenter
 import com.example.catchcheck.ml.MaskEditor
+import com.example.catchcheck.opencv.OpenCvRuntime
 import com.example.catchcheck.species.DemoRuleset
 import com.example.catchcheck.species.RulesetLoader
 import com.example.catchcheck.species.ScreeningVerdict
@@ -331,6 +332,11 @@ fun AIMeasurementScreen(onNavigateBack: () -> Unit) {
     }
 
     fun calibrate() {
+        if (!OpenCvRuntime.isLoaded) {
+            calStatusText = "OpenCV native library is not loaded. Please restart the app."
+            isCalStatusError = true
+            return
+        }
         val bmp = baseBitmap
         if (bmp == null) {
             calStatusText = "Pick a mat photo first."; isCalStatusError = true; return
@@ -435,6 +441,11 @@ fun AIMeasurementScreen(onNavigateBack: () -> Unit) {
     }
 
     fun acceptMask() {
+        if (!OpenCvRuntime.isLoaded) {
+            aiStatusText = "OpenCV native library is not loaded — cannot analyse the mask. Please restart the app."
+            isAiStatusError = true
+            return
+        }
         val mask = maskPixels
         if (mask == null || maskWidth <= 0 || maskHeight <= 0) {
             aiStatusText = "No mask to analyse."; isAiStatusError = true; return

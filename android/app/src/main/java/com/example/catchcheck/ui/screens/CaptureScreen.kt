@@ -58,6 +58,7 @@ import com.example.catchcheck.calibration.CalibrationStatus
 import com.example.catchcheck.calibration.MatCalibrationProfile
 import com.example.catchcheck.calibration.MatSize
 import com.example.catchcheck.calibration.RESIDUAL_DIAGNOSTIC_LABEL
+import com.example.catchcheck.opencv.OpenCvRuntime
 import com.example.catchcheck.ui.components.rememberGalleryImagePicker
 import com.example.catchcheck.ui.theme.MeasurementValue
 import com.example.catchcheck.ui.theme.Navy800
@@ -109,6 +110,11 @@ fun CaptureScreen(
 
     // ---- Calibration ----
     fun runCalibration(bmp: Bitmap) {
+        if (!OpenCvRuntime.isLoaded) {
+            statusText = "OpenCV native library is not loaded. Please restart the app."
+            isStatusError = true
+            return
+        }
         if (isRunning) return
         isRunning = true
         rectifiedBitmap = null

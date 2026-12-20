@@ -1,7 +1,7 @@
 # CatchCheck — Project State
 
 > **Last updated:** 2026-12-20
-> **Current phase:** TASK 6 (Submission prep) — **complete**. All 6 tasks done, pushed.
+> **Current phase:** TASK 6 (Submission prep) — **complete**. All 6 tasks done, pushed. Plus one bugfix (OpenCV startup load) — done, pushed.
 
 ## RESUME HERE
 
@@ -12,6 +12,20 @@ All six tasks are done and pushed:
 - Build green: `assembleDebug` succeeds, `testDebugUnitTest` passes
 - APK: `android\app\build\outputs\apk\debug\app-debug.apk` (294.1 MB)
 - README.md updated with IMPLEMENTED features only, architecture, setup, build steps, known limitations, attributions
+
+### Bugfix — OpenCV native library now loads at app start (2026-12-20, fixed)
+- **Symptom (Galaxy A04):** calibration crashed with `UnsatisfiedLinkError` — "No implementation found for long org.opencv.objdetect.Objdetect.getPredefinedDictionary_0(int)". The `ArUcoCalibrator` constructor's `init` block called native OpenCV (`getPredefinedDictionary` / `ArucoDetector`) before `OpenCVLoader.initLocal()` had ever run in the app. Instrumented tests passed only because their `@BeforeClass` called `ArUcoCalibrator.ensureLoaded()` first.
+- **Fix:** `OpenCvRuntime.ensureLoaded()` is now called once at process start from a new `CatchCheckApplication` (registered via `android:name` in `AndroidManifest.xml`). The result is cached in a shared `OpenCvRuntime` holder and logged with tag `CatchCheck`. Every OpenCV entry point (`ArUcoCalibrator`, `ContourAnalyzer`, `CalibrationScreen`, `CaptureScreen`, `AIMeasurementScreen`) now checks the holder and shows a clear "OpenCV not loaded" message instead of crashing. The `ArUcoCalibrator` ArUco detector is created lazily (no native call in the constructor).
+- **ABI check:** device reports `arm64-v8a,armeabi-v7a,armeabi`; `libopencv_java4.so` is packaged for both `arm64-v8a` and `armeabi-v7a` in the APK — packaging was not the problem.
+- **Verified on device:** `adb logcat` shows `I CatchCheck: OpenCV native library (opencv_java4) loaded successfully.` after installing and launching.
+
+### Files changed (bugfix)
+- `opencv/OpenCvRuntime.kt` — new shared holder (thread-safe one-shot `initLocal`, `CatchCheck` logging)
+- `CatchCheckApplication.kt` — new `Application` subclass calling `OpenCvRuntime.ensureLoaded()` in `onCreate`
+- `AndroidManifest.xml` — registered `android:name=".CatchCheckApplication"`
+- `calibration/ArUcoCalibrator.kt` — detector created lazily; `ensureLoaded()` delegates to holder; no native constructor calls
+- `ml/ContourAnalyzer.kt` — `openCvAvailable`/`initOpenCv` delegate to holder; `extractLargestContour` checks `isLoaded`
+- `ui/screens/CalibrationScreen.kt`, `CaptureScreen.kt`, `AIMeasurementScreen.kt` — guard OpenCV entry points with a clear error message
 
 ### Tasks fully done and tested
 - **Step 0:** Reference mat PDFs (4 variants, 10 mm quiet zones)
