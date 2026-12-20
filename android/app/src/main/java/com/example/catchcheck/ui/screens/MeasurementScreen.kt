@@ -71,6 +71,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.IntOffset
@@ -95,6 +96,8 @@ import com.example.catchcheck.species.DemoRuleset
 import com.example.catchcheck.species.RulesetLoader
 import com.example.catchcheck.species.ScreeningVerdict
 import com.example.catchcheck.species.classifyFish
+import com.example.catchcheck.measurement.RECTIFY_PX_PER_MM
+import com.example.catchcheck.ui.components.MeasurementCanvas
 import com.example.catchcheck.ui.components.rememberGalleryImagePicker
 import com.example.catchcheck.ui.theme.MeasurementLabel
 import com.example.catchcheck.ui.theme.MeasurementValue
@@ -117,8 +120,8 @@ private const val MAX_IMAGE_DIM = 1920
 
 // Endpoint circle size in dp.
 private val ENDPOINT_RADIUS = 14.dp
-// Proximity threshold for "tapping near existing endpoint" in display pixels.
-private const val PROXIMITY_THRESHOLD_DP = 40f
+// Proximity threshold for "tapping near existing endpoint".
+private val PROXIMITY_THRESHOLD = 40.dp
 
 /**
  * Manual fish measurement screen.
@@ -133,6 +136,7 @@ private const val PROXIMITY_THRESHOLD_DP = 40f
 @Composable
 fun MeasurementScreen(onNavigateBack: () -> Unit) {
     val context = LocalContext.current
+    val density = LocalDensity.current
     val scope = rememberCoroutineScope()
 
     // ---- Calibration state ----
@@ -215,28 +219,20 @@ fun MeasurementScreen(onNavigateBack: () -> Unit) {
         )
     }
 
-    /** Map a display-coordinate tap on the rectified image to image-pixel coordinates. */
-    fun displayToImage(display: Offset): Offset {
-        val rect = rectifiedBitmap ?: return Offset.Zero
-        if (imageDisplaySize.width <= 0 || imageDisplaySize.height <= 0) return Offset.Zero
-        val scale = rect.width.toFloat() / imageDisplaySize.width
-        // With FillWidth, the image is scaled uniformly; Y uses the same scale.
-        // The image is centred vertically — compute the top inset.
-        val displayImgHeight = rect.height / scale
-        val topInset = (imageDisplaySize.height - displayImgHeight) / 2f
-        val imgX = display.x * scale
-        val imgY = (display.y - topInset) * scale
-        return Offset(imgX.coerceIn(0f, rect.width.toFloat()), imgY.coerceIn(0f, rect.height.toFloat()))
+    /**
+     * Map a display-pixel tap on the rectified image to rectified-image pixels.
+     * Uses the actual on-screen size (raw px, from onSizeChanged on the overlay
+     * Box) and the real bitmap pixel size — no dp involved.
+     */
+    fun displayToImage(display: Offset): Offset? {
+        val rect = rectifiedBitmap ?: return null
+        return displayToImagePoint(display, imageDisplaySize, IntSize(rect.width, rect.height))
     }
 
-    /** Map an image-pixel coordinate to its display position. */
-    fun imageToDisplay(img: Offset): Offset {
-        val rect = rectifiedBitmap ?: return Offset.Zero
-        if (imageDisplaySize.width <= 0) return Offset.Zero
-        val scale = rect.width.toFloat() / imageDisplaySize.width
-        val displayImgHeight = rect.height / scale
-        val topInset = (imageDisplaySize.height - displayImgHeight) / 2f
-        return Offset(img.x / scale, img.y / scale + topInset)
+    /** Map a rectified-image pixel to its display position (raw px). */
+    fun imageToDisplay(img: Offset): Offset? {
+        val rect = rectifiedBitmap ?: return null
+        return imageToDisplayPoint(img, imageDisplaySize, IntSize(rect.width, rect.height))
     }
 
     fun calibrate() {
@@ -492,48 +488,58 @@ fun MeasurementScreen(onNavigateBack: () -> Unit) {
 
                     Spacer(Modifier.height(8.dp))
 
-                    // Rectified image with measurement overlay
-                    MeasurementOverlay(
+                    // Rectified image with measurement overlay — single Canvas
+                    MeasurementCanvas(
                         rectifiedBitmap = rectifiedBitmap!!,
                         noseDisplay = nosePx?.let { imageToDisplay(it) },
                         tailDisplay = tailPx?.let { imageToDisplay(it) },
                         onTap = { displayPos ->
                             val img = displayToImage(displayPos)
-                            when {
-                                nosePx == null -> { nosePx = img; measurement = null }
-                                tailPx == null -> {
-                                    tailPx = img
-                                    recomputeMeasurement()
-                                }
-                                else -> {
-                                    // Both set — check proximity.
-                                    val nDist =
-                                        (imageToDisplay(nosePx!!) - displayPos).getDistance()
-                                    val tDist =
-                                        (imageToDisplay(tailPx!!) - displayPos).getDistance()
-                                    if (nDist < PROXIMITY_THRESHOLD_DP) {
-                                        nosePx = img; recomputeMeasurement()
-                                    } else if (tDist < PROXIMITY_THRESHOLD_DP) {
-                                        tailPx = img; recomputeMeasurement()
+                            if (img != null) {
+                                when {
+                                    nosePx == null -> { nosePx = img; measurement = null }
+                                    tailPx == null -> {
+                                        tailPx = img
+                                        recomputeMeasurement()
                                     }
-                                    // else: ignore — tap away from both endpoints
+                                    else -> {
+                                        // Both set — check proximity in display pixels.
+                                        val proximityPx = with(density) { PROXIMITY_THRESHOLD.toPx() }
+                                        val nDist =
+                                            imageToDisplay(nosePx!!)?.let { (it - displayPos).getDistance() }
+                                                ?: Float.MAX_VALUE
+                                        val tDist =
+                                            imageToDisplay(tailPx!!)?.let { (it - displayPos).getDistance() }
+                                                ?: Float.MAX_VALUE
+                                        if (nDist < proximityPx) {
+                                            nosePx = img; recomputeMeasurement()
+                                        } else if (tDist < proximityPx) {
+                                            tailPx = img; recomputeMeasurement()
+                                        }
+                                        // else: ignore — tap away from both endpoints
+                                    }
                                 }
                             }
                         },
                         onDrag = { startDisplay, endDisplay ->
-                            val startImg = displayToImage(startDisplay)
-                            val endImg = displayToImage(endDisplay)
-                            val n = nosePx
-                            val t = tailPx
-                            val nDist = n?.let { (it - startImg).getDistance() } ?: Float.MAX_VALUE
-                            val tDist = t?.let { (it - startImg).getDistance() } ?: Float.MAX_VALUE
-                            if (nDist < PROXIMITY_THRESHOLD_DP && nDist < tDist) {
-                                nosePx = endImg; recomputeMeasurement()
-                            } else if (tDist < PROXIMITY_THRESHOLD_DP && tDist < nDist) {
-                                tailPx = endImg; recomputeMeasurement()
+                            val proximityPx = with(density) { PROXIMITY_THRESHOLD.toPx() }
+                            // Compare distances in display-pixel space.
+                            val nDist = nosePx?.let { imageToDisplay(it) }
+                                ?.let { (it - startDisplay).getDistance() } ?: Float.MAX_VALUE
+                            val tDist = tailPx?.let { imageToDisplay(it) }
+                                ?.let { (it - startDisplay).getDistance() } ?: Float.MAX_VALUE
+                            if (nDist < proximityPx && nDist < tDist) {
+                                displayToImage(endDisplay)?.let { img ->
+                                    nosePx = img; recomputeMeasurement()
+                                }
+                            } else if (tDist < proximityPx && tDist < nDist) {
+                                displayToImage(endDisplay)?.let { img ->
+                                    tailPx = img; recomputeMeasurement()
+                                }
                             }
                         },
-                        onSizeChanged = { imageDisplaySize = it },
+                        onCanvasSizeChanged = { imageDisplaySize = it },
+                        testTag = "measurement_image",
                     )
 
                     Spacer(Modifier.height(12.dp))
@@ -772,122 +778,6 @@ fun MeasurementScreen(onNavigateBack: () -> Unit) {
 }
 
 // ---------------------------------------------------------------------------
-// Measurement overlay (rectified image + endpoints + line)
-// ---------------------------------------------------------------------------
-
-@Composable
-private fun MeasurementOverlay(
-    rectifiedBitmap: Bitmap,
-    noseDisplay: Offset?,
-    tailDisplay: Offset?,
-    onTap: (Offset) -> Unit,
-    onDrag: (Offset, Offset) -> Unit,
-    onSizeChanged: (IntSize) -> Unit,
-) {
-    var displaySize by remember { mutableStateOf(IntSize.Zero) }
-    val labelOffsetDp = 28.dp
-    val labelRadius = ENDPOINT_RADIUS
-
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .onSizeChanged { size ->
-                displaySize = size
-                onSizeChanged(size)
-            }
-    ) {
-        // Rectified image
-        Image(
-            bitmap = rectifiedBitmap.asImageBitmap(),
-            contentDescription = "Rectified mat",
-            contentScale = ContentScale.FillWidth,
-            modifier = Modifier.fillMaxWidth(),
-        )
-
-        // Transparent touch overlay covering the same area
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(with(displaySize) { height.let { if (it > 0) it.dp else 0.dp } })
-                .pointerInput(Unit) {
-                    detectTapGestures { offset -> onTap(offset) }
-                }
-        ) {
-            // Draw the measurement line and endpoint circles
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val n = noseDisplay
-                val t = tailDisplay
-
-                // Draw line between endpoints
-                if (n != null && t != null) {
-                    drawLine(
-                        color = Color(0xFF48CAE4),
-                        start = n,
-                        end = t,
-                        strokeWidth = 3.dp.toPx(),
-                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 8f), 0f),
-                    )
-                }
-
-                // Draw endpoint circles
-                val radiusPx = ENDPOINT_RADIUS.toPx()
-                listOf(n, t).forEach { pt ->
-                    if (pt != null) {
-                        // Outer ring
-                        drawCircle(
-                            color = Color(0xFF00B4D8),
-                            radius = radiusPx + 4.dp.toPx(),
-                            center = pt,
-                            style = Stroke(width = 3.dp.toPx()),
-                        )
-                        // Filled inner circle
-                        drawCircle(
-                            color = Color(0xFF48CAE4).copy(alpha = 0.6f),
-                            radius = radiusPx,
-                            center = pt,
-                        )
-                    }
-                }
-            }
-
-            // Endpoint labels as Compose Text composables
-            noseDisplay?.let { n ->
-                Text(
-                    "NOSE",
-                    color = Color.White,
-                    style = MaterialTheme.typography.labelSmall,
-                    modifier = Modifier
-                        .offset {
-                            IntOffset(
-                                (n.x - 20f).roundToInt(),
-                                (n.y - labelRadius.toPx() - labelOffsetDp.toPx()).roundToInt(),
-                            )
-                        }
-                        .background(Color(0x99000000), shape = MaterialTheme.shapes.extraSmall)
-                        .padding(horizontal = 4.dp, vertical = 1.dp),
-                )
-            }
-            tailDisplay?.let { t ->
-                Text(
-                    "TAIL",
-                    color = Color.White,
-                    style = MaterialTheme.typography.labelSmall,
-                    modifier = Modifier
-                        .offset {
-                            IntOffset(
-                                (t.x - 20f).roundToInt(),
-                                (t.y - labelRadius.toPx() - labelOffsetDp.toPx()).roundToInt(),
-                            )
-                        }
-                        .background(Color(0x99000000), shape = MaterialTheme.shapes.extraSmall)
-                        .padding(horizontal = 4.dp, vertical = 1.dp),
-                )
-            }
-        }
-    }
-}
-
-// ---------------------------------------------------------------------------
 // Measurement result card
 // ---------------------------------------------------------------------------
 
@@ -929,6 +819,16 @@ private fun MeasurementResultCard(measurement: FishMeasurement, convention: Meas
             if (measurement.calibrationResidualMm.isFinite()) {
                 ResultDetailRow("Cal residual", "${"%.2f".format(measurement.calibrationResidualMm)} mm (fit diagnostic)")
             }
+            // Debug: endpoint image-pixel coordinates and mm-per-image-pixel
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "nose=(${"%.0f".format(measurement.nosePxX)},${"%.0f".format(measurement.nosePxY)}) " +
+                    "tail=(${"%.0f".format(measurement.tailPxX)},${"%.0f".format(measurement.tailPxY)}) " +
+                    "mm/px=(${"%.3f".format(measurement.scaleX / RECTIFY_PX_PER_MM)}," +
+                    "${"%.3f".format(measurement.scaleY / RECTIFY_PX_PER_MM)})",
+                style = MaterialTheme.typography.labelSmall,
+                color = OnSurfaceVariant.copy(alpha = 0.6f),
+            )
         }
     }
 }

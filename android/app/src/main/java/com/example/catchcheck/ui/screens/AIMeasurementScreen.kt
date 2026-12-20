@@ -72,7 +72,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.asImageBitmap
@@ -98,6 +97,7 @@ import com.example.catchcheck.calibration.RESIDUAL_DIAGNOSTIC_LABEL
 import com.example.catchcheck.measurement.EXPERIMENTAL_MEASUREMENT_LABEL
 import com.example.catchcheck.measurement.FishMeasurement
 import com.example.catchcheck.measurement.MeasurementConvention
+import com.example.catchcheck.measurement.RECTIFY_PX_PER_MM
 import com.example.catchcheck.measurement.computeLengthMm
 import com.example.catchcheck.measurement.createMeasurement
 import com.example.catchcheck.measurement.isCalibrationValidForMeasurement
@@ -110,6 +110,7 @@ import com.example.catchcheck.species.DemoRuleset
 import com.example.catchcheck.species.RulesetLoader
 import com.example.catchcheck.species.ScreeningVerdict
 import com.example.catchcheck.species.classifyFish
+import com.example.catchcheck.ui.components.MeasurementCanvas
 import com.example.catchcheck.ui.components.rememberGalleryImagePicker
 import com.example.catchcheck.ui.theme.MeasurementLabel
 import com.example.catchcheck.ui.theme.MeasurementValue
@@ -136,7 +137,7 @@ import kotlin.math.sin
 
 private const val MAX_IMAGE_DIM = 1920
 private val ENDPOINT_RADIUS = 14.dp
-private const val PROXIMITY_THRESHOLD_DP = 40f
+private val PROXIMITY_THRESHOLD = 40.dp
 private const val DEFAULT_BRUSH_RADIUS_MASK = 6
 
 private sealed interface AiModelState {
@@ -287,28 +288,20 @@ fun AIMeasurementScreen(onNavigateBack: () -> Unit) {
         )
     }
 
-    /** Display → rectified-image coordinates. */
-    fun displayToImage(display: Offset): Offset {
-        val img = rectifiedBitmap ?: return Offset.Zero
-        val rect = fittedImageRect(imageDisplaySize, IntSize(img.width, img.height)) ?: return Offset.Zero
-        if (!rect.contains(display)) return Offset(
-            ((display.x - rect.left) / rect.width * img.width).coerceIn(0f, img.width - 1f),
-            ((display.y - rect.top) / rect.height * img.height).coerceIn(0f, img.height - 1f),
-        )
-        return Offset(
-            ((display.x - rect.left) / rect.width * img.width).coerceIn(0f, img.width - 1f),
-            ((display.y - rect.top) / rect.height * img.height).coerceIn(0f, img.height - 1f),
-        )
+    /**
+     * Display-pixel tap → rectified-image pixels. Uses the actual on-screen
+     * size (raw px, from onSizeChanged on the overlay Box) and the real bitmap
+     * pixel size — no dp involved.
+     */
+    fun displayToImage(display: Offset): Offset? {
+        val img = rectifiedBitmap ?: return null
+        return displayToImagePoint(display, imageDisplaySize, IntSize(img.width, img.height))
     }
 
-    /** Rectified-image → display coordinates. */
-    fun imageToDisplay(img: Offset): Offset {
-        val bmp = rectifiedBitmap ?: return Offset.Zero
-        val rect = fittedImageRect(imageDisplaySize, IntSize(bmp.width, bmp.height)) ?: return Offset.Zero
-        return Offset(
-            rect.left + (img.x / bmp.width) * rect.width,
-            rect.top + (img.y / bmp.height) * rect.height,
-        )
+    /** Rectified-image pixel → display position (raw px). */
+    fun imageToDisplay(img: Offset): Offset? {
+        val bmp = rectifiedBitmap ?: return null
+        return imageToDisplayPoint(img, imageDisplaySize, IntSize(bmp.width, bmp.height))
     }
 
     /** Mask-pixel → rectified-image coordinates. */
@@ -322,12 +315,13 @@ fun AIMeasurementScreen(onNavigateBack: () -> Unit) {
     }
 
     /** Display → mask-pixel coordinates (for brush editing). */
-    fun displayToMask(display: Offset): Offset {
-        val img = displayToImage(display)
+    fun displayToMask(display: Offset): Offset? {
+        val img = displayToImage(display) ?: return null
+        val bmp = rectifiedBitmap ?: return img
         if (maskWidth <= 0 || maskHeight <= 0) return img
         return Offset(
-            img.x * maskWidth / (rectifiedBitmap?.width ?: 1),
-            img.y * maskHeight / (rectifiedBitmap?.height ?: 1),
+            img.x * maskWidth / bmp.width,
+            img.y * maskHeight / bmp.height,
         )
     }
 
@@ -382,11 +376,16 @@ fun AIMeasurementScreen(onNavigateBack: () -> Unit) {
         if (!segmenter.isLoaded) { aiStatusText = "Model not loaded."; isAiStatusError = true; return }
         if (isSegmenting) return
 
-        val rect = fittedImageRect(imageDisplaySize, IntSize(img.width, img.height)) ?: return
-        if (!rect.contains(displayPoint)) { aiStatusText = "Tap inside the image."; isAiStatusError = true; return }
+        // The overlay Box is exactly the displayed image (FillWidth), so the
+        // normalised point is the tap relative to the drawn size, in raw px.
+        val drawn = fillWidthDrawnSize(imageDisplaySize, IntSize(img.width, img.height)) ?: return
+        if (displayPoint.x < 0f || displayPoint.y < 0f ||
+            displayPoint.x > drawn.width || displayPoint.y > drawn.height) {
+            aiStatusText = "Tap inside the image."; isAiStatusError = true; return
+        }
 
-        val normX = ((displayPoint.x - rect.left) / rect.width).coerceIn(0f, 1f)
-        val normY = ((displayPoint.y - rect.top) / rect.height).coerceIn(0f, 1f)
+        val normX = (displayPoint.x / drawn.width).coerceIn(0f, 1f)
+        val normY = (displayPoint.y / drawn.height).coerceIn(0f, 1f)
         isSegmenting = true; maskAccepted = false; axisAnalysis = null
         proposedNosePx = null; proposedTailPx = null; measurement = null
         overlayBitmap = null; maskPixels = null
@@ -424,8 +423,8 @@ fun AIMeasurementScreen(onNavigateBack: () -> Unit) {
 
     fun applyBrushFromDisplay(startDisplay: Offset, endDisplay: Offset) {
         val mask = maskPixels ?: return
-        val startMask = displayToMask(startDisplay)
-        val endMask = displayToMask(endDisplay)
+        val startMask = displayToMask(startDisplay) ?: return
+        val endMask = displayToMask(endDisplay) ?: return
         MaskEditor.applyBrushStroke(
             mask, maskWidth, maskHeight,
             startMask.x, startMask.y, endMask.x, endMask.y,
@@ -674,27 +673,29 @@ fun AIMeasurementScreen(onNavigateBack: () -> Unit) {
                     Spacer(Modifier.height(12.dp))
 
                     // ---- Image + overlay display ----
-                    AIAssistedImageOverlay(
+                    MeasurementCanvas(
                         rectifiedBitmap = rectifiedBitmap!!,
                         overlayBitmap = overlayBitmap,
-                        maskAccepted = maskAccepted,
                         noseDisplay = proposedNosePx?.let { imageToDisplay(it) },
                         tailDisplay = proposedTailPx?.let { imageToDisplay(it) },
-                        isSegmenting = isSegmenting,
-                        analysisRunning = analysisRunning,
+                        isProcessing = isSegmenting || analysisRunning,
                         onTap = { pos ->
                             if (maskAccepted) {
-                                // Tap near endpoints to adjust them.
-                                val nDisp = proposedNosePx?.let { imageToDisplay(it) }
-                                val tDisp = proposedTailPx?.let { imageToDisplay(it) }
-                                val nDist = nDisp?.let { (it - pos).getDistance() } ?: Float.MAX_VALUE
-                                val tDist = tDisp?.let { (it - pos).getDistance() } ?: Float.MAX_VALUE
-                                if (nDist < PROXIMITY_THRESHOLD_DP) {
-                                    val img = displayToImage(pos)
-                                    proposedNosePx = img; recomputeMeasurement()
-                                } else if (tDist < PROXIMITY_THRESHOLD_DP) {
-                                    val img = displayToImage(pos)
-                                    proposedTailPx = img; recomputeMeasurement()
+                                // Tap near endpoints to adjust them — proximity in
+                                // display pixels, converted from dp via density.
+                                val proximityPx = with(density) { PROXIMITY_THRESHOLD.toPx() }
+                                val nDist = proposedNosePx?.let { imageToDisplay(it) }
+                                    ?.let { (it - pos).getDistance() } ?: Float.MAX_VALUE
+                                val tDist = proposedTailPx?.let { imageToDisplay(it) }
+                                    ?.let { (it - pos).getDistance() } ?: Float.MAX_VALUE
+                                if (nDist < proximityPx) {
+                                    displayToImage(pos)?.let { img ->
+                                        proposedNosePx = img; recomputeMeasurement()
+                                    }
+                                } else if (tDist < proximityPx) {
+                                    displayToImage(pos)?.let { img ->
+                                        proposedTailPx = img; recomputeMeasurement()
+                                    }
                                 }
                             } else {
                                 runSegmentation(pos)
@@ -702,22 +703,27 @@ fun AIMeasurementScreen(onNavigateBack: () -> Unit) {
                         },
                         onDrag = { start, end ->
                             if (maskAccepted) {
-                                val startImg = displayToImage(start)
-                                val endImg = displayToImage(end)
-                                val nDisp = proposedNosePx?.let { imageToDisplay(it) }
-                                val tDisp = proposedTailPx?.let { imageToDisplay(it) }
-                                val nDist = nDisp?.let { (it - start).getDistance() } ?: Float.MAX_VALUE
-                                val tDist = tDisp?.let { (it - start).getDistance() } ?: Float.MAX_VALUE
-                                if (nDist < PROXIMITY_THRESHOLD_DP && nDist < tDist) {
-                                    proposedNosePx = endImg; recomputeMeasurement()
-                                } else if (tDist < PROXIMITY_THRESHOLD_DP && tDist < nDist) {
-                                    proposedTailPx = endImg; recomputeMeasurement()
+                                // Compare distances in display-pixel space.
+                                val proximityPx = with(density) { PROXIMITY_THRESHOLD.toPx() }
+                                val nDist = proposedNosePx?.let { imageToDisplay(it) }
+                                    ?.let { (it - start).getDistance() } ?: Float.MAX_VALUE
+                                val tDist = proposedTailPx?.let { imageToDisplay(it) }
+                                    ?.let { (it - start).getDistance() } ?: Float.MAX_VALUE
+                                if (nDist < proximityPx && nDist < tDist) {
+                                    displayToImage(end)?.let { img ->
+                                        proposedNosePx = img; recomputeMeasurement()
+                                    }
+                                } else if (tDist < proximityPx && tDist < nDist) {
+                                    displayToImage(end)?.let { img ->
+                                        proposedTailPx = img; recomputeMeasurement()
+                                    }
                                 }
                             } else if (maskPixels != null) {
                                 applyBrushFromDisplay(start, end)
                             }
                         },
-                        onSizeChanged = { imageDisplaySize = it },
+                        onCanvasSizeChanged = { imageDisplaySize = it },
+                        testTag = "measurement_image",
                     )
 
                     // Brush controls (only when mask exists and not yet accepted)
@@ -1027,148 +1033,6 @@ fun AIMeasurementScreen(onNavigateBack: () -> Unit) {
 }
 
 // ---------------------------------------------------------------------------
-// AI-Assisted Image Overlay (rectified image + magic touch overlay + endpoints)
-// ---------------------------------------------------------------------------
-
-@Composable
-private fun AIAssistedImageOverlay(
-    rectifiedBitmap: Bitmap,
-    overlayBitmap: Bitmap?,
-    maskAccepted: Boolean,
-    noseDisplay: Offset?,
-    tailDisplay: Offset?,
-    isSegmenting: Boolean,
-    analysisRunning: Boolean,
-    onTap: (Offset) -> Unit,
-    onDrag: (Offset, Offset) -> Unit,
-    onSizeChanged: (IntSize) -> Unit,
-) {
-    var displaySize by remember { mutableStateOf(IntSize.Zero) }
-    val labelRadius = ENDPOINT_RADIUS
-    val labelOffsetDp = 28.dp
-
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .onSizeChanged { size ->
-                displaySize = size
-                onSizeChanged(size)
-            }
-    ) {
-        // Rectified image
-        Image(
-            bitmap = rectifiedBitmap.asImageBitmap(),
-            contentDescription = "Rectified mat",
-            contentScale = ContentScale.Fit,
-            modifier = Modifier.fillMaxWidth(),
-        )
-
-        // MagicTouch overlay
-        overlayBitmap?.let { overlay ->
-            Image(
-                bitmap = overlay.asImageBitmap(),
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-
-        // Touch overlay
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(with(displaySize) { height.let { if (it > 0) it.dp else 0.dp } })
-                .pointerInput(maskAccepted, overlayBitmap) {
-                    detectTapGestures { offset -> onTap(offset) }
-                }
-                .pointerInput(maskAccepted, overlayBitmap) {
-                    detectDragGestures { change, dragAmount ->
-                        change.consume()
-                        val current = change.position
-                        onDrag(current - dragAmount, current)
-                    }
-                }
-        ) {
-            // Draw measurement line and endpoint circles
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val n = noseDisplay
-                val t = tailDisplay
-
-                if (n != null && t != null) {
-                    drawLine(
-                        color = Color(0xFF48CAE4),
-                        start = n, end = t,
-                        strokeWidth = 3.dp.toPx(),
-                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 8f), 0f),
-                    )
-                }
-
-                val radiusPx = ENDPOINT_RADIUS.toPx()
-                listOf(n, t).forEach { pt ->
-                    if (pt != null) {
-                        drawCircle(
-                            color = Color(0xFF00B4D8),
-                            radius = radiusPx + 4.dp.toPx(),
-                            center = pt,
-                            style = Stroke(width = 3.dp.toPx()),
-                        )
-                        drawCircle(
-                            color = Color(0xFF48CAE4).copy(alpha = 0.6f),
-                            radius = radiusPx, center = pt,
-                        )
-                    }
-                }
-            }
-
-            // Endpoint labels
-            noseDisplay?.let { n ->
-                Text(
-                    if (maskAccepted) "NOSE" else "NOSE",
-                    color = Color.White,
-                    style = MaterialTheme.typography.labelSmall,
-                    modifier = Modifier
-                        .offset {
-                            IntOffset(
-                                (n.x - 20f).roundToInt(),
-                                (n.y - labelRadius.toPx() - labelOffsetDp.toPx()).roundToInt(),
-                            )
-                        }
-                        .background(Color(0x99000000), shape = MaterialTheme.shapes.extraSmall)
-                        .padding(horizontal = 4.dp, vertical = 1.dp),
-                )
-            }
-            tailDisplay?.let { t ->
-                Text(
-                    "TAIL",
-                    color = Color.White,
-                    style = MaterialTheme.typography.labelSmall,
-                    modifier = Modifier
-                        .offset {
-                            IntOffset(
-                                (t.x - 20f).roundToInt(),
-                                (t.y - labelRadius.toPx() - labelOffsetDp.toPx()).roundToInt(),
-                            )
-                        }
-                        .background(Color(0x99000000), shape = MaterialTheme.shapes.extraSmall)
-                        .padding(horizontal = 4.dp, vertical = 1.dp),
-                )
-            }
-        }
-
-        // Loading indicators
-        if (isSegmenting || analysisRunning) {
-            CircularProgressIndicator(
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .size(40.dp),
-                color = Teal400,
-                strokeWidth = 4.dp,
-            )
-        }
-    }
-}
-
-// ---------------------------------------------------------------------------
 // AI status row
 // ---------------------------------------------------------------------------
 
@@ -1233,6 +1097,16 @@ private fun MeasurementResultCardAi(measurement: FishMeasurement, convention: Me
             AiResultDetailRow("Measurement ID", measurement.measurementId)
             AiResultDetailRow("Calibration", measurement.calibrationId)
             AiResultDetailRow("Axis source", "AI-proposed (verify manually)")
+            // Debug: endpoint image-pixel coordinates and mm-per-image-pixel
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "nose=(${"%.0f".format(measurement.nosePxX)},${"%.0f".format(measurement.nosePxY)}) " +
+                    "tail=(${"%.0f".format(measurement.tailPxX)},${"%.0f".format(measurement.tailPxY)}) " +
+                    "mm/px=(${"%.3f".format(measurement.scaleX / RECTIFY_PX_PER_MM)}," +
+                    "${"%.3f".format(measurement.scaleY / RECTIFY_PX_PER_MM)})",
+                style = MaterialTheme.typography.labelSmall,
+                color = OnSurfaceVariant.copy(alpha = 0.6f),
+            )
         }
     }
 }
@@ -1312,14 +1186,4 @@ private fun decodeDownsampledBitmap(context: Context, uri: Uri, maxDim: Int): Bi
         }
         decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
     }
-}
-
-private fun fittedImageRect(container: IntSize, image: IntSize): Rect? {
-    if (container.width <= 0 || container.height <= 0 || image.width <= 0 || image.height <= 0) return null
-    val scale = min(container.width.toFloat() / image.width, container.height.toFloat() / image.height)
-    val displayWidth = image.width * scale
-    val displayHeight = image.height * scale
-    val left = (container.width - displayWidth) / 2f
-    val top = (container.height - displayHeight) / 2f
-    return Rect(left, top, left + displayWidth, top + displayHeight)
 }

@@ -1,17 +1,17 @@
 # CatchCheck — Project State
 
 > **Last updated:** 2026-12-20
-> **Current phase:** TASK 6 (Submission prep) — **complete**. All 6 tasks done, pushed. Plus one bugfix (OpenCV startup load) — done, pushed. Plus one ruleset update (demo → source-referenced) — done, pushed.
+> **Current phase:** TASK 0 (Fix Manual Measure image size and tap mapping) — **code done, phone tests blocked by lock screen**
 
 ## RESUME HERE
 
-All six tasks are done and pushed:
-- 113 unit tests pass, 6 instrumented tests pass on device
-- Interactive phone use (camera capture UX, AI-assisted measurement full flow, evidence signing UX) not yet verified by user
-- No real-fish tape-measure validation has been done
-- Build green: `assembleDebug` succeeds, `testDebugUnitTest` passes
-- APK: `android\app\build\outputs\apk\debug\app-debug.apk` (294.1 MB)
-- README.md updated with IMPLEMENTED features only, architecture, setup, build steps, known limitations, attributions
+TASK 0 code changes are complete and building (127 unit tests pass). Phone checks are blocked — the device has a pattern lock and cannot be unlocked via adb. The user must unlock the phone to complete the uiautomator width check, tap-test with sim_fish_100mm.png, and the manual-measure adb verification.
+
+**Exact next step:** User to unlock phone, then TASK 0 items 3-4 (uiautomator bounds check, tap test). Then commit TASK 0, then TASK 1-5.
+
+- Build green: `assembleDebug` succeeds
+- Unit tests: **127/127 pass** (was 113; +14 from DisplayImageMappingTest including 6 new imagePxToMm tests)
+- APK: `android\app\build\outputs\apk\debug\app-debug.apk` (296 MB)
 
 ### Ruleset update — demo → source-referenced (2026-12-20, done)
 - `rules_demo.json` replaced with four source-referenced entries (Oil sardine, Indian mackerel, Yellow/Red threadfin bream). Thresholds from Kerala G.O.(P) No.40/15/F&PD (2015) and CMFRI MLS guidance (2014). Red threadfin bream from CMFRI 2014 recommendation only.
