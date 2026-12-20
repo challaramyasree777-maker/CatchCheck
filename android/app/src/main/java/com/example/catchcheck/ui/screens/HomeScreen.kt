@@ -25,7 +25,9 @@ fun HomeScreen(
     onNavigateToAISmokeTest: () -> Unit,
     onNavigateToCalibration: () -> Unit,
     onNavigateToMeasurement: () -> Unit,
-    onNavigateToAIMeasurement: () -> Unit
+    onNavigateToAIMeasurement: () -> Unit,
+    onNavigateToEvidence: () -> Unit,
+    onNavigateToVerify: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -232,6 +234,50 @@ fun HomeScreen(
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = "AI-Assisted Measure",
+                style = MaterialTheme.typography.labelLarge
+            )
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        // Evidence & QR entry point
+        OutlinedButton(
+            onClick = onNavigateToEvidence,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp),
+            shape = MaterialTheme.shapes.medium
+        ) {
+            Icon(
+                imageVector = Icons.Default.VerifiedUser,
+                contentDescription = null,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = "Evidence & QR",
+                style = MaterialTheme.typography.labelLarge
+            )
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        // Verify entry point
+        OutlinedButton(
+            onClick = onNavigateToVerify,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp),
+            shape = MaterialTheme.shapes.medium
+        ) {
+            Icon(
+                imageVector = Icons.Default.QrCodeScanner,
+                contentDescription = null,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = "Verify Evidence",
                 style = MaterialTheme.typography.labelLarge
             )
         }

@@ -1,9 +1,15 @@
 # CatchCheck — Project State
 
-> **Last updated:** 2026-12-19
-> **Current phase:** TASK 4 (AI-assisted measurement) — **complete**. 84/84 unit tests, 6/6 instrumented, build green. Next: **TASK 5 — Signed evidence + QR**.
+> **Last updated:** 2026-12-20
+> **Current phase:** TASK 5 (Signed evidence + QR) — **complete**. 113/113 unit tests, 6/6 instrumented, build green. Next: **TASK 6 — Submission prep**.
 
 ## RESUME HERE
+
+Tasks 1–5 are done and pushed:
+- 113 unit tests pass, 6 instrumented tests pass on device
+- Interactive phone use (camera capture UX, AI-assisted measurement full flow) not yet verified by user
+- No real-fish tape-measure validation has been done
+- Build green: `assembleDebug` succeeds, `testDebugUnitTest` passes
 
 ### Tasks fully done and tested
 - **Step 0:** Reference mat PDFs (4 variants, 10 mm quiet zones)
@@ -13,17 +19,19 @@
 - **TASK 1:** Manual fish length measurement — 25/25 unit
 - **TASK 2:** Species rules + batch management — 15/15 unit
 - **TASK 3:** Camera capture (TakePicture + FileProvider) — build green, installed
-- **TASK 4:** AI-assisted measurement (MagicTouch + contour analysis) — 15 MaskEditor + 15 ContourAnalyzer = 30 new unit tests, build green, installed
+- **TASK 4:** AI-assisted measurement (MagicTouch + contour analysis) — 17 MaskEditor + 14 ContourAnalyzer = 31 unit tests, build green, installed
+- **TASK 5:** Signed evidence + QR — 29 new unit tests (EvidenceVerifierTest), build green
 
 ### Tasks done but untested on the phone
 - TASK 3 camera capture interactive UX (needs real photo to test pipeline)
 - TASK 4 AI-assisted measurement full interactive flow (needs real photo + segmentation model to test end-to-end)
+- TASK 5 evidence signing interactive UX (needs real Keystore interaction on device)
 
 ### Tasks skipped or failed
 - None
 
 ### Exact next step
-**TASK 5:** Signed evidence + QR. Android Keystore ECDSA P-256 (StrongBox if available), SHA-256 of source image, deterministic canonical record, QR with signature + public key, verify screen. Verification must fail for edited measurement, edited species, invalid signature, altered payload. Tests for all four cases.
+**TASK 6:** Submission prep. Update README.md, assemble APK, review git status, commit and push.
 
 ---
 
@@ -56,9 +64,7 @@
 
 **Files modified:**
 - `MainActivity.kt` — Added `AI_MEASUREMENT_ROUTE`, navigation composable
-- `HomeScreen.kt` — Added "AI-Assisted Measure" button with callback
-
-**TASK 3, TASK 2, TASK 1, Step 4 — unchanged, verified still working.**
+- `HomeScreen.kt` — Added "AI-Assisted Measure" button
 
 ---
 

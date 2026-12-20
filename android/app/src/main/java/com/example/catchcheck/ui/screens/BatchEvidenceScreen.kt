@@ -17,10 +17,12 @@ import com.example.catchcheck.batch.BatchRecord
 import com.example.catchcheck.species.DemoRuleset
 import com.example.catchcheck.species.ScreeningVerdict
 import com.example.catchcheck.ui.theme.*
+import androidx.compose.material.icons.filled.VerifiedUser
 
 @Composable
 fun BatchEvidenceScreen(
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    onNavigateToEvidence: (() -> Unit)? = null
 ) {
     val records by BatchManager.records.collectAsState()
 
@@ -165,6 +167,26 @@ fun BatchEvidenceScreen(
                 tonalElevation = 4.dp
             ) {
                 Column(modifier = Modifier.padding(20.dp)) {
+                    // Generate evidence button
+                    if (onNavigateToEvidence != null) {
+                        Button(
+                            onClick = onNavigateToEvidence,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp),
+                            shape = MaterialTheme.shapes.medium,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Teal500,
+                                contentColor = Navy800
+                            ),
+                        ) {
+                            Icon(Icons.Default.VerifiedUser, null, Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text("Generate Signed Evidence", style = MaterialTheme.typography.labelLarge)
+                        }
+                        Spacer(Modifier.height(8.dp))
+                    }
+
                     OutlinedButton(
                         onClick = { BatchManager.clear() },
                         modifier = Modifier

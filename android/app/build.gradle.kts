@@ -57,7 +57,11 @@ dependencies {
     implementation(libs.mediapipe.tasks.vision)
     // OpenCV — ArUco marker detection + homography (mat calibration). Pinned.
     implementation(libs.opencv)
+    // ZXing ("Zebra Crossing") — QR code generation and scanning. Apache-2.0.
+    implementation(libs.zxing.core)
     testImplementation(libs.junit)
+    // Real org.json implementation for JVM unit tests (Android stubs lack JSONObject.put)
+    testImplementation(libs.json)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)

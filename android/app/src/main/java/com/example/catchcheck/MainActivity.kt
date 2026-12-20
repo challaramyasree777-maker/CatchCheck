@@ -32,6 +32,12 @@ private const val MEASUREMENT_ROUTE = "measurement"
 /** Route for the AI-assisted measurement screen. Not part of the bottom nav. */
 private const val AI_MEASUREMENT_ROUTE = "ai_measurement"
 
+/** Route for the evidence signing + QR screen. */
+private const val EVIDENCE_ROUTE = "evidence"
+
+/** Route for the offline verification screen. */
+private const val VERIFY_ROUTE = "verify"
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -118,7 +124,9 @@ fun CatchCheckApp() {
                     onNavigateToAISmokeTest = { navController.navigate(AI_SMOKE_TEST_ROUTE) },
                     onNavigateToCalibration = { navController.navigate(CALIBRATION_ROUTE) },
                     onNavigateToMeasurement = { navController.navigate(MEASUREMENT_ROUTE) },
-                    onNavigateToAIMeasurement = { navController.navigate(AI_MEASUREMENT_ROUTE) }
+                    onNavigateToAIMeasurement = { navController.navigate(AI_MEASUREMENT_ROUTE) },
+                    onNavigateToEvidence = { navController.navigate(EVIDENCE_ROUTE) },
+                    onNavigateToVerify = { navController.navigate(VERIFY_ROUTE) }
                 )
             }
             composable(Screen.Capture.route) {
@@ -139,7 +147,8 @@ fun CatchCheckApp() {
             }
             composable(Screen.BatchEvidence.route) {
                 BatchEvidenceScreen(
-                    onNavigateBack = { navController.popBackStack() }
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToEvidence = { navController.navigate(EVIDENCE_ROUTE) }
                 )
             }
             composable(AI_SMOKE_TEST_ROUTE) {
@@ -159,6 +168,17 @@ fun CatchCheckApp() {
             }
             composable(AI_MEASUREMENT_ROUTE) {
                 AIMeasurementScreen(
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
+            composable(EVIDENCE_ROUTE) {
+                EvidenceScreen(
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToVerify = { navController.navigate(VERIFY_ROUTE) }
+                )
+            }
+            composable(VERIFY_ROUTE) {
+                VerifyScreen(
                     onNavigateBack = { navController.popBackStack() }
                 )
             }
