@@ -53,6 +53,8 @@ object RulesetLoader {
             SpeciesRule(
                 speciesId = obj.getString("speciesId"),
                 commonName = obj.getString("commonName"),
+                commonNameMl = obj.optString("commonNameMl", ""),
+                commonNameHi = obj.optString("commonNameHi", ""),
                 scientificName = obj.getString("scientificName"),
                 scientificNameStatus = obj.getString("scientificNameStatus"),
                 demoThresholdCm = obj.getDouble("demoThresholdCm"),

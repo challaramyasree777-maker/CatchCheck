@@ -12,10 +12,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
+import com.example.catchcheck.R
 import com.example.catchcheck.batch.BatchManager
 import com.example.catchcheck.batch.BatchRecord
 import com.example.catchcheck.evidence.EvidenceExporter
@@ -58,9 +60,9 @@ fun BatchEvidenceScreen(
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
                 context.startActivity(Intent.createChooser(send, "Share evidence pack"))
-                exportStatus = "Exported ${result.recordCount} fish, ${result.fileCount} files."
+                exportStatus = context.getString(R.string.export_status_template, result.recordCount, result.fileCount)
             } catch (e: Exception) {
-                exportStatus = "Export failed: ${e.message}"
+                exportStatus = context.getString(R.string.export_failed_prefix) + e.message
                 Toast.makeText(context, exportStatus, Toast.LENGTH_LONG).show()
             } finally {
                 isExporting = false
@@ -82,7 +84,7 @@ fun BatchEvidenceScreen(
                 )
             }
             Text(
-                text = "Batch & Evidence",
+                text = stringResource(R.string.batch_and_evidence),
                 style = MaterialTheme.typography.headlineMedium,
                 color = OnSurface
             )
@@ -125,25 +127,25 @@ fun BatchEvidenceScreen(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             SummaryChip(
-                label = "Total",
+                label = stringResource(R.string.total_label),
                 count = records.size,
                 color = OnSurfaceVariant,
                 modifier = Modifier.weight(1f)
             )
             SummaryChip(
-                label = "Above",
+                label = stringResource(R.string.above_label),
                 count = records.count { it.verdict == ScreeningVerdict.ABOVE },
                 color = StatusCompliant,
                 modifier = Modifier.weight(1f)
             )
             SummaryChip(
-                label = "Below",
+                label = stringResource(R.string.below_label),
                 count = records.count { it.verdict == ScreeningVerdict.BELOW },
                 color = StatusBelow,
                 modifier = Modifier.weight(1f)
             )
             SummaryChip(
-                label = "Review",
+                label = stringResource(R.string.review_label),
                 count = records.count { it.verdict == ScreeningVerdict.REVIEW },
                 color = StatusBorderline,
                 modifier = Modifier.weight(1f)
@@ -168,12 +170,12 @@ fun BatchEvidenceScreen(
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "No fish in this batch",
+                        stringResource(R.string.no_fish_in_batch),
                         style = MaterialTheme.typography.bodyMedium,
                         color = OnSurfaceVariant,
                     )
                     Text(
-                        "Measure and classify a fish to add it here.",
+                        stringResource(R.string.measure_classify_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = OnSurfaceVariant.copy(alpha = 0.7f),
                     )
@@ -189,7 +191,7 @@ fun BatchEvidenceScreen(
             ) {
                 item {
                     Text(
-                        text = "BATCH OBSERVATIONS",
+                        text = stringResource(R.string.batch_observations),
                         style = MaterialTheme.typography.labelMedium,
                         color = OnSurfaceVariant,
                         modifier = Modifier.padding(bottom = 4.dp)
@@ -224,7 +226,7 @@ fun BatchEvidenceScreen(
                         ) {
                             Icon(Icons.Default.VerifiedUser, null, Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
-                            Text("Generate Signed Evidence", style = MaterialTheme.typography.labelLarge)
+                            Text(stringResource(R.string.generate_signed_evidence), style = MaterialTheme.typography.labelLarge)
                         }
                         Spacer(Modifier.height(8.dp))
                     }
@@ -248,7 +250,7 @@ fun BatchEvidenceScreen(
                         }
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            if (isExporting) "Exporting…" else "Export evidence pack",
+                            if (isExporting) stringResource(R.string.exporting_label) else stringResource(R.string.export_evidence_pack),
                             style = MaterialTheme.typography.labelLarge,
                         )
                     }
@@ -258,7 +260,7 @@ fun BatchEvidenceScreen(
                         Text(
                             exportStatus,
                             style = MaterialTheme.typography.labelSmall,
-                            color = if (exportStatus.startsWith("Export failed")) StatusBelow else StatusCompliant,
+                            color = if (exportStatus.startsWith(stringResource(R.string.export_failed_prefix))) StatusBelow else StatusCompliant,
                         )
                     }
 
@@ -273,7 +275,7 @@ fun BatchEvidenceScreen(
                     ) {
                         Icon(Icons.Default.Delete, null, Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("Clear Batch", style = MaterialTheme.typography.labelLarge)
+                        Text(stringResource(R.string.clear_batch), style = MaterialTheme.typography.labelLarge)
                     }
 
                     Spacer(Modifier.height(12.dp))
@@ -386,7 +388,7 @@ private fun BatchFishRow(record: BatchRecord, index: Int) {
                     )
                     if (record.species.scientificNameStatus == "unverified") {
                         Text(
-                            text = " (sci. name unverified)",
+                            text = stringResource(R.string.sci_name_unverified),
                             style = MaterialTheme.typography.labelSmall,
                             color = StatusBorderline,
                         )

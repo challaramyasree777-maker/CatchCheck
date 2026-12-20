@@ -7,6 +7,8 @@
     {
       "speciesId": "sp-oil-sardine-001",
       "commonName": "Oil sardine",
+      "commonNameMl": "Mathi",
+      "commonNameHi": "",
       "scientificName": "Sardinella longiceps",
       "scientificNameStatus": "unverified",
       "demoThresholdCm": 10.0,
@@ -16,6 +18,8 @@
     {
       "speciesId": "sp-indian-mackerel-001",
       "commonName": "Indian mackerel",
+      "commonNameMl": "Aiyala",
+      "commonNameHi": "",
       "scientificName": "Rastrelliger kanagurta",
       "scientificNameStatus": "unverified",
       "demoThresholdCm": 14.0,
@@ -25,6 +29,8 @@
     {
       "speciesId": "sp-yellow-threadfin-bream-001",
       "commonName": "Yellow threadfin bream",
+      "commonNameMl": "Kilimeen",
+      "commonNameHi": "",
       "scientificName": "Nemipterus japonicus",
       "scientificNameStatus": "unverified",
       "demoThresholdCm": 12.0,
@@ -34,6 +40,8 @@
     {
       "speciesId": "sp-red-threadfin-bream-001",
       "commonName": "Red threadfin bream",
+      "commonNameMl": "Puthiyappla kora",
+      "commonNameHi": "",
       "scientificName": "Nemipterus randalli",
       "scientificNameStatus": "unverified",
       "demoThresholdCm": 10.0,

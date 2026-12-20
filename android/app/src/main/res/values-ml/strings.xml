@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Malayalam translations — DRAFT, not proofread by a native speaker -->
+<resources>
+    <!-- Home screen -->
+    <string name="home_subtitle">MLS സ്ക്രീനിംഗ് ഉപകരണം</string>
+    <string name="new_inspection">പുതിയ പരിശോധന</string>
+    <string name="quick_actions_header">ദ്രുത പ്രവർത്തനങ്ങൾ</string>
+    <string name="qa_species_title">ജീവിവർഗ്ഗം</string>
+    <string name="qa_species_subtitle">തിരഞ്ഞെടുക്കുക</string>
+    <string name="qa_results_title">ഫലങ്ങൾ</string>
+    <string name="qa_results_subtitle">അളവുകൾ</string>
+    <string name="qa_batch_title">ബാച്ച്</string>
+    <string name="qa_batch_subtitle">തെളിവ്</string>
+    <string name="ai_smoke_test">AI സ്മോക്ക് ടെസ്റ്റ് (താൽക്കാലികം)</string>
+    <string name="mat_calibration">മാറ്റ് കാലിബ്രേഷൻ</string>
+    <string name="manual_measure">മാനുവൽ അളവ്</string>
+    <string name="ai_assisted_measure">AI സഹായത്തോടെയുള്ള അളവ്</string>
+    <string name="evidence_qr">തെളിവ് &amp; QR</string>
+    <string name="verify_evidence">തെളിവ് പരിശോധിക്കുക</string>
+    <string name="recent_batches_header">സമീപകാല ബാച്ചുകൾ</string>
+    <string name="no_recent_batches">സമീപകാല ബാച്ചുകളൊന്നുമില്ല</string>
+    <string name="start_new_inspection">പുതിയ പരിശോധന ആരംഭിക്കുക</string>
+    <string name="offline_mode">ഓഫ്‌ലൈൻ മോഡ്</string>
+    <string name="all_features_offline">എല്ലാ സവിശേഷതകളും ഇന്റർനെറ്റ് ഇല്ലാതെ പ്രവർത്തിക്കുന്നു</string>
+    <string name="ruleset_notice_short">4 ജീവിവർഗ്ഗങ്ങൾ · v0.1.0 · ±0.5 സെ.മീ മാർജിൻ.\nഔദ്യോഗിക ഗസറ്റിനെതിരെ പരിശോധിച്ചിട്ടില്ല.</string>
+
+    <!-- Batch & Evidence screen -->
+    <string name="batch_and_evidence">ബാച്ചും തെളിവും</string>
+    <string name="total_label">ആകെ</string>
+    <string name="above_label">മുകളിൽ</string>
+    <string name="below_label">താഴെ</string>
+    <string name="review_label">അവലോകനം</string>
+    <string name="no_fish_in_batch">ഈ ബാച്ചിൽ മത്സ്യങ്ങളൊന്നുമില്ല</string>
+    <string name="measure_classify_hint">ഒരു മത്സ്യം അളന്ന് തരംതിരിച്ച് ഇവിടെ ചേർക്കുക.</string>
+    <string name="batch_observations">ബാച്ച് നിരീക്ഷണങ്ങൾ</string>
+    <string name="generate_signed_evidence">ഒപ്പിട്ട തെളിവ് സൃഷ്ടിക്കുക</string>
+    <string name="export_evidence_pack">തെളിവ് പായ്ക്ക് കയറ്റുമതി ചെയ്യുക</string>
+    <string name="exporting_label">കയറ്റുമതി ചെയ്യുന്നു…</string>
+    <string name="clear_batch">ബാച്ച് മായ്‌ക്കുക</string>
+    <string name="sci_name_unverified"> (ശാസ്ത്രീയ നാമം പരിശോധിച്ചിട്ടില്ല)</string>
+    <string name="export_status_template">%1$d മത്സ്യങ്ങൾ, %2$d ഫയലുകൾ കയറ്റുമതി ചെയ്തു.</string>
+    <string name="export_failed_prefix">കയറ്റുമതി പരാജയപ്പെട്ടു: </string>
+
+    <!-- Evidence Screen -->
+    <string name="evidence_and_qr_title">തെളിവും QR ഉം</string>
+    <string name="signing_key_ready">ഒപ്പിടൽ കീ തയ്യാറാണ്</string>
+    <string name="signing_key_unavailable">ഒപ്പിടൽ കീ ലഭ്യമല്ല</string>
+    <string name="batch_summary">ബാച്ച് സംഗ്രഹം</string>
+    <string name="no_fish_in_batch_evidence">ബാച്ചിൽ മത്സ്യങ്ങളില്ല. ആദ്യം അളന്ന് തരംതിരിക്കുക.</string>
+    <string name="generate_signed_evidence_btn">ഒപ്പിട്ട തെളിവ് സൃഷ്ടിക്കുക</string>
+    <string name="signing_ellipsis">ഒപ്പിടുന്നു…</string>
+    <string name="open_verifier">പരിശോധകൻ തുറക്കുക</string>
+    <string name="signed_evidence_qr">ഒപ്പിട്ട തെളിവ് QR</string>
+    <string name="record_details">റെക്കോർഡ് വിശദാംശങ്ങൾ</string>
+    <string name="record_id_label">റെക്കോർഡ് ID</string>
+    <string name="species_label">ജീവിവർഗ്ഗം</string>
+    <string name="length_label">നീളം</string>
+    <string name="convention_label">കൺവെൻഷൻ</string>
+    <string name="calibration_label">കാലിബ്രേഷൻ</string>
+    <string name="ruleset_label">റൂൾസെറ്റ്</string>
+    <string name="image_hash_label">ചിത്ര ഹാഷ്</string>
+    <string name="key_id_label">കീ ID</string>
+    <string name="no_image">(ചിത്രമില്ല)</string>
+    <string name="error_prefix">പിശക്: </string>
+    <string name="share_evidence_pack">തെളിവ് പായ്ക്ക് പങ്കിടുക</string>
+    <string name="evidence_signed_successfully">തെളിവ് വിജയകരമായി ഒപ്പിട്ടു.</string>
+
+    <!-- Calibration -->
+    <string name="calibration_screen_title">മാറ്റ് കാലിബ്രേഷൻ</string>
+    <string name="calibrate_button">കാലിബ്രേറ്റ് ചെയ്യുക</string>
+    <string name="calibrating">കാലിബ്രേറ്റ് ചെയ്യുന്നു…</string>
+
+    <!-- Capture -->
+    <string name="capture_screen_title">ക്യാപ്ചർ</string>
+    <string name="take_picture">ചിത്രം എടുക്കുക</string>
+    <string name="recapture">വീണ്ടും എടുക്കുക</string>
+
+    <!-- Manual Measure -->
+    <string name="manual_measure_title">മാനുവൽ അളവ്</string>
+    <string name="tap_nose">മൂക്കിൽ ടാപ്പ് ചെയ്യുക</string>
+    <string name="tap_tail">വാലിൽ ടാപ്പ് ചെയ്യുക</string>
+    <string name="nose_label">മൂക്ക്</string>
+    <string name="tail_label">വാൽ</string>
+    <string name="save_measurement">അളവ് സംരക്ഷിക്കുക</string>
+    <string name="saving_label">സംരക്ഷിക്കുന്നു…</string>
+
+    <!-- AI-Assisted Measure -->
+    <string name="ai_measure_title">AI സഹായത്തോടെയുള്ള അളവ്</string>
+    <string name="segment_button">സെഗ്മെന്റ് ചെയ്യുക</string>
+    <string name="segmenting_label">സെഗ്മെന്റ് ചെയ്യുന്നു…</string>
+
+    <!-- Measurement Results -->
+    <string name="measurement_results_title">അളവ് ഫലങ്ങൾ</string>
+    <string name="species_id_label">ജീവിവർഗ്ഗ ID</string>
+    <string name="classify_button">തരംതിരിക്കുക</string>
+
+    <!-- Species Selection -->
+    <string name="species_selection_title">ജീവിവർഗ്ഗ തിരഞ്ഞെടുപ്പ്</string>
+    <string name="select_species_hint">മത്സ്യം തരംതിരിക്കാൻ ഒരു ജീവിവർഗ്ഗം തിരഞ്ഞെടുക്കുക</string>
+
+    <!-- Verify -->
+    <string name="verify_screen_title">തെളിവ് പരിശോധിക്കുക</string>
+    <string name="scan_qr_hint">തെളിവ് പരിശോധിക്കാൻ QR കോഡ് സ്കാൻ ചെയ്യുക</string>
+
+    <!-- Language switcher -->
+    <string name="select_language">ഭാഷ തിരഞ്ഞെടുക്കുക</string>
+    <string name="language_en">English</string>
+    <string name="language_ml">മലയാളം</string>
+    <string name="language_hi">हिन्दी</string>
+</resources>

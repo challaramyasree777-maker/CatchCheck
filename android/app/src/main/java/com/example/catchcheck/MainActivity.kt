@@ -17,6 +17,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.catchcheck.navigation.Screen
+import com.example.catchcheck.ui.LocaleManager
 import com.example.catchcheck.ui.screens.*
 import com.example.catchcheck.ui.theme.CatchCheckTheme
 
@@ -41,6 +42,7 @@ private const val VERIFY_ROUTE = "verify"
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        LocaleManager.init(this)
         enableEdgeToEdge()
         setContent {
             CatchCheckTheme {

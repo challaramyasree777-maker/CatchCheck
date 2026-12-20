@@ -1,13 +1,13 @@
 # CatchCheck — Project State
 
 > **Last updated:** 2026-12-20
-> **Current phase:** TASK 0 (Fix Manual Measure image size and tap mapping) — **code done, phone tests blocked by lock screen**
+> **Current phase:** TASK 1 (Evidence export pack) — **DONE** | TASK 2 (Multi-language UI) — **IN PROGRESS**
 
 ## RESUME HERE
 
-TASK 0 code changes are complete and building (127 unit tests pass). Phone checks are blocked — the device has a pattern lock and cannot be unlocked via adb. The user must unlock the phone to complete the uiautomator width check, tap-test with sim_fish_100mm.png, and the manual-measure adb verification.
+TASK 1 is complete: EvidenceExporter.kt, export buttons on BatchEvidenceScreen and EvidenceScreen, FileProvider paths registered. Build green, 139 unit tests pass (12 new EvidenceExporterTest). Phone checks for TASK 0 and TASK 1 are blocked — the device has a pattern lock that cannot be bypassed via adb; `wm dismiss-keyguard` appears to work but the lock screen notification shade stays focused and blocks all interaction.
 
-**Exact next step:** User to unlock phone, then TASK 0 items 3-4 (uiautomator bounds check, tap test). Then commit TASK 0, then TASK 1-5.
+**Exact next step:** TASK 2 — Multi-language UI (English/Malayalam/Hindi). Create values-ml and values-hi string resources, language button on Home screen, in-app switch, persist choice. Species local names from CMFRI only. Large buttons (56dp). README note about translation drafts. Then TASK 3-5.
 
 - Build green: `assembleDebug` succeeds
 - Unit tests: **127/127 pass** (was 113; +14 from DisplayImageMappingTest including 6 new imagePxToMm tests)
@@ -101,7 +101,7 @@ Interactive phone verification by user. Then real-fish tape-measure validation.
 | Item | Status |
 |---|---|
 | `assembleDebug` | ✅ Success |
-| `testDebugUnitTest` | ✅ **84/84 pass** |
+| `testDebugUnitTest` | ✅ **139/139 pass** (was 127; +12 EvidenceExporterTest) |
 | Instrumented — calibration | ✅ **6/6 pass on device** |
 | App installed | ✅ |
 

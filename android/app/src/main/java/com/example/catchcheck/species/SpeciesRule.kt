@@ -14,6 +14,12 @@ data class SpeciesRule(
     /** Common English name. */
     val commonName: String,
 
+    /** Local (Malayalam) common name — from CMFRI only, "" when unknown. */
+    val commonNameMl: String = "",
+
+    /** Local (Hindi) common name — from CMFRI only, "" when unknown. */
+    val commonNameHi: String = "",
+
     /** Scientific (binomial) name. */
     val scientificName: String,
 
@@ -34,7 +40,14 @@ data class SpeciesRule(
 
     /** Status of the ruleset ("SOURCE-REFERENCED, CURRENCY NOT VERIFIED"). */
     val rulesetStatus: String,
-)
+) {
+    /** Return the local common name for [languageCode], falling back to English. */
+    fun localName(languageCode: String = "en"): String = when (languageCode) {
+        "ml" -> commonNameMl.ifEmpty { commonName }
+        "hi" -> commonNameHi.ifEmpty { commonName }
+        else -> commonName
+    }
+}
 
 /**
  * A loaded ruleset containing species rules and configuration.

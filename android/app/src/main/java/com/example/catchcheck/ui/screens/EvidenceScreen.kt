@@ -15,10 +15,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
+import com.example.catchcheck.R
 import com.example.catchcheck.batch.BatchManager
 import com.example.catchcheck.batch.BatchRecord
 import com.example.catchcheck.evidence.EvidenceExporter
@@ -69,9 +71,9 @@ fun EvidenceScreen(
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
                 context.startActivity(Intent.createChooser(send, "Share evidence pack"))
-                exportStatus = "Exported ${result.recordCount} fish, ${result.fileCount} files."
+                exportStatus = context.getString(R.string.export_status_template, result.recordCount, result.fileCount)
             } catch (e: Exception) {
-                exportStatus = "Export failed: ${e.message}"
+                exportStatus = context.getString(R.string.export_failed_prefix) + e.message
                 Toast.makeText(context, exportStatus, Toast.LENGTH_LONG).show()
             } finally {
                 isExporting = false
@@ -80,10 +82,11 @@ fun EvidenceScreen(
     }
 
     // Ensure signing key exists on first composition
+    val ctx = context
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) {
             val available = EvidenceSigner.isKeyAvailable() || EvidenceSigner.ensureKeyExists()
-            keyStatus = if (available) "Signing key ready" else "Signing key unavailable"
+            keyStatus = if (available) ctx.getString(R.string.signing_key_ready) else ctx.getString(R.string.signing_key_unavailable)
         }
     }
 
@@ -124,9 +127,9 @@ fun EvidenceScreen(
                     signedPayload = SignedQrPayload(record, signatureB64, publicKeyB64)
                     qrBitmap = qr
                 }
-                statusText = "Evidence signed successfully."
+                statusText = context.getString(R.string.evidence_signed_successfully)
             } catch (e: Exception) {
-                statusText = "Error: ${e.message}"
+                statusText = context.getString(R.string.error_prefix) + e.message
                 Toast.makeText(context, statusText, Toast.LENGTH_LONG).show()
             } finally {
                 isGenerating = false
@@ -148,7 +151,7 @@ fun EvidenceScreen(
             IconButton(onClick = onNavigateBack) {
                 Icon(Icons.Default.ArrowBack, "Back", tint = OnSurface)
             }
-            Text("Evidence & QR", style = MaterialTheme.typography.headlineMedium, color = OnSurface)
+            Text(stringResource(R.string.evidence_and_qr_title), style = MaterialTheme.typography.headlineMedium, color = OnSurface)
         }
 
         // Key status
@@ -181,11 +184,11 @@ fun EvidenceScreen(
             shape = MaterialTheme.shapes.medium
         ) {
             Column(Modifier.padding(16.dp)) {
-                Text("Batch Summary", style = MaterialTheme.typography.titleSmall, color = OnSurface)
+                Text(stringResource(R.string.batch_summary), style = MaterialTheme.typography.titleSmall, color = OnSurface)
                 Spacer(Modifier.height(8.dp))
                 if (records.isEmpty()) {
                     Text(
-                        "No fish in batch. Measure and classify first.",
+                        stringResource(R.string.no_fish_in_batch_evidence),
                         style = MaterialTheme.typography.bodyMedium,
                         color = OnSurfaceVariant,
                     )
@@ -233,11 +236,11 @@ fun EvidenceScreen(
                     strokeWidth = 3.dp
                 )
                 Spacer(Modifier.width(10.dp))
-                Text("Signing\u2026", style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.signing_ellipsis), style = MaterialTheme.typography.labelLarge)
             } else {
                 Icon(Icons.Default.VerifiedUser, null, Modifier.size(22.dp))
                 Spacer(Modifier.width(10.dp))
-                Text("Generate Signed Evidence", style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.generate_signed_evidence), style = MaterialTheme.typography.labelLarge)
             }
         }
 
@@ -247,7 +250,7 @@ fun EvidenceScreen(
             Text(
                 statusText,
                 style = MaterialTheme.typography.bodyMedium,
-                color = if (statusText.startsWith("Error")) StatusBelow else StatusCompliant,
+                color = if (statusText.startsWith(stringResource(R.string.error_prefix))) StatusBelow else StatusCompliant,
             )
         }
 
@@ -264,7 +267,7 @@ fun EvidenceScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        "Signed Evidence QR",
+                        stringResource(R.string.signed_evidence_qr),
                         style = MaterialTheme.typography.titleSmall,
                         color = OnSurface,
                     )
@@ -289,16 +292,16 @@ fun EvidenceScreen(
                 shape = MaterialTheme.shapes.medium,
             ) {
                 Column(Modifier.padding(16.dp)) {
-                    Text("Record Details", style = MaterialTheme.typography.titleSmall, color = OnSurface)
+                    Text(stringResource(R.string.record_details), style = MaterialTheme.typography.titleSmall, color = OnSurface)
                     Spacer(Modifier.height(8.dp))
-                    DetailRow("Record ID", payload.record.recordId)
-                    DetailRow("Species", payload.record.species)
-                    DetailRow("Length", "${"%.1f".format(payload.record.lengthCm)} cm")
-                    DetailRow("Convention", payload.record.convention)
-                    DetailRow("Calibration", payload.record.calibrationProfileId)
-                    DetailRow("Ruleset", "${payload.record.rulesetId} · ${payload.record.rulesetStatus}")
-                    DetailRow("Image Hash", payload.record.imageHash.ifEmpty { "(no image)" })
-                    DetailRow("Key ID", payload.record.keyId)
+                    DetailRow(stringResource(R.string.record_id_label), payload.record.recordId)
+                    DetailRow(stringResource(R.string.species_label), payload.record.species)
+                    DetailRow(stringResource(R.string.length_label), "${"%.1f".format(payload.record.lengthCm)} cm")
+                    DetailRow(stringResource(R.string.convention_label), payload.record.convention)
+                    DetailRow(stringResource(R.string.calibration_label), payload.record.calibrationProfileId)
+                    DetailRow(stringResource(R.string.ruleset_label), "${payload.record.rulesetId} · ${payload.record.rulesetStatus}")
+                    DetailRow(stringResource(R.string.image_hash_label), payload.record.imageHash.ifEmpty { stringResource(R.string.no_image) })
+                    DetailRow(stringResource(R.string.key_id_label), payload.record.keyId)
                 }
             }
 
@@ -344,7 +347,7 @@ fun EvidenceScreen(
             }
             Spacer(Modifier.width(8.dp))
             Text(
-                if (isExporting) "Exporting…" else "Export evidence pack",
+                if (isExporting) stringResource(R.string.exporting_label) else stringResource(R.string.export_evidence_pack),
                 style = MaterialTheme.typography.labelLarge,
             )
         }
@@ -354,7 +357,7 @@ fun EvidenceScreen(
             Text(
                 exportStatus,
                 style = MaterialTheme.typography.labelSmall,
-                color = if (exportStatus.startsWith("Export failed")) StatusBelow else StatusCompliant,
+                color = if (exportStatus.startsWith(context.getString(R.string.export_failed_prefix))) StatusBelow else StatusCompliant,
             )
         }
 
@@ -370,7 +373,7 @@ fun EvidenceScreen(
             ) {
                 Icon(Icons.Default.QrCodeScanner, null, Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Open Verifier", style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.open_verifier), style = MaterialTheme.typography.labelLarge)
             }
         }
     }
