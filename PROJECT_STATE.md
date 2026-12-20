@@ -1,13 +1,13 @@
 # CatchCheck — Project State
 
 > **Last updated:** 2026-12-20
-> **Current phase:** TASK 1 (Evidence export pack) — **DONE** | TASK 2 (Multi-language UI) — **IN PROGRESS**
+> **Current phase:** TASK 2 (Multi-language UI) — **DONE** | TASK 3 (Species suggestion) — **IN PROGRESS**
 
 ## RESUME HERE
 
-TASK 1 is complete: EvidenceExporter.kt, export buttons on BatchEvidenceScreen and EvidenceScreen, FileProvider paths registered. Build green, 139 unit tests pass (12 new EvidenceExporterTest). Phone checks for TASK 0 and TASK 1 are blocked — the device has a pattern lock that cannot be bypassed via adb; `wm dismiss-keyguard` appears to work but the lock screen notification shade stays focused and blocks all interaction.
+TASK 1 and TASK 2 are complete. TASK 2 added values-ml/values-hi string resources, LocaleManager with persistent language choice, language switcher on HomeScreen, CMFRI species local names (Mathi, Aiyala, Kilimeen, Puthiyappla kora), and stringResourced the HomeScreen/EvidenceScreen/BatchEvidenceScreen. Build green, 139 unit tests pass. Phone checks remain blocked by pattern lock.
 
-**Exact next step:** TASK 2 — Multi-language UI (English/Malayalam/Hindi). Create values-ml and values-hi string resources, language button on Home screen, in-app switch, persist choice. Species local names from CMFRI only. Large buttons (56dp). README note about translation drafts. Then TASK 3-5.
+**Exact next step:** TASK 3 — Species suggestion (honest version only). Feasibility finding, SpeciesSuggester interface (up to 3 suggestions), default returns nothing, no fake suggestions. Then TASK 4 (full test and audit) and TASK 5 (submission preparation).
 
 - Build green: `assembleDebug` succeeds
 - Unit tests: **127/127 pass** (was 113; +14 from DisplayImageMappingTest including 6 new imagePxToMm tests)
